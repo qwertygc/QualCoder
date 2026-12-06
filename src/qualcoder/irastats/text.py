@@ -36,11 +36,13 @@ from .. import stopwords as qc_stopwords
 
 logger = logging.getLogger(__name__)
 
-# A token is a run of letters/digits, keeping intra-word apostrophes and hyphens
-# (l'homme, porte-monnaie), as IRaMuTeQ does.
+# A token is a run of letters/digits, keeping intra-word hyphens
+# (porte-monnaie). Intra-word apostrophes are split afterwards (elisions:
+# l'homme -> l, homme), so elided stopwords are filtered out and lexical
+# forms are counted separately.
 TOKEN_RE = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*", re.UNICODE)
 
-# Apostrophes (straight and typographic) used to split elisions when requested.
+# Apostrophes (straight and typographic) used to split elisions.
 APOSTROPHE_RE = re.compile(r"['’]")
 
 # Light suffix lists, longest first. Only stripped when the remaining stem is
@@ -54,29 +56,25 @@ FR_SUFFIXES = (
 EN_SUFFIXES = ("ing", "ed", "es", "s")
 
 
-def tokenize(text: str, lowercase: bool = True, split_apostrophes: bool = False) -> list:
+def tokenize(text: str, lowercase: bool = True) -> list:
     """Split a text into tokens (formes).
 
     Args:
         text: raw text
         lowercase: lowercase the tokens
-        split_apostrophes: split elisions on intra-word apostrophes
-            (l'homme -> l, homme); hyphens are always kept. The default
-            False keeps the IRaMuTeQ behaviour (l'homme is one token).
     Returns:
-        List of tokens; punctuation is removed, intra-word hyphens are kept,
-        and intra-word apostrophes are kept unless split_apostrophes is True.
+        List of tokens; punctuation is removed, intra-word hyphens are kept
+        (porte-monnaie), and intra-word apostrophes are split (elisions:
+        l'homme -> l, homme).
     """
 
     tokens = TOKEN_RE.findall(text if text else "")
-    if split_apostrophes:
-        split = []
-        for token in tokens:
-            split.extend(part for part in APOSTROPHE_RE.split(token) if part)
-        tokens = split
+    split = []
+    for token in tokens:
+        split.extend(part for part in APOSTROPHE_RE.split(token) if part)
     if lowercase:
-        tokens = [token.lower() for token in tokens]
-    return tokens
+        split = [token.lower() for token in split]
+    return split
 
 
 def load_stopwords(language: str = "fr", extra_words: Optional[Iterable[str]] = None,
@@ -131,31 +129,23 @@ def light_stem(token: str, language: str = "fr") -> str:
 
 
 def normalize_tokens(tokens: list, stopwords: Optional[set] = None, stem: bool = False,
-                     language: str = "fr", split_apostrophes: bool = False) -> list:
-    """Apply stopword removal and optional light stemming to tokens.
-
-    If split_apostrophes is True, tokens are first split on intra-word
-    apostrophes (l'homme -> l, homme), so elided stopwords (l, d, j, ...)
-    are filtered out and the lexical forms are counted separately.
-    """
+                     language: str = "fr") -> list:
+    """Apply stopword removal and optional light stemming to tokens. """
 
     stopwords = stopwords or set()
     normalized = []
     for token in tokens:
-        parts = APOSTROPHE_RE.split(token) if split_apostrophes else [token]
-        for part in parts:
-            if not part or part in stopwords:
-                continue
-            if stem:
-                part = light_stem(part, language)
-            normalized.append(part)
+        if token in stopwords:
+            continue
+        if stem:
+            token = light_stem(token, language)
+        normalized.append(token)
     return normalized
 
 
 def segment_tokens(text: str, language: str = "fr", lowercase: bool = True,
-                   stopwords: Optional[set] = None, stem: bool = False,
-                   split_apostrophes: bool = False) -> list:
+                   stopwords: Optional[set] = None, stem: bool = False) -> list:
     """Full normalisation pipeline for one segment text: tokenize then normalize. """
 
-    return normalize_tokens(tokenize(text, lowercase=lowercase, split_apostrophes=split_apostrophes),
-                            stopwords=stopwords, stem=stem, language=language)
+    return normalize_tokens(tokenize(text, lowercase=lowercase), stopwords=stopwords,
+                            stem=stem, language=language)

@@ -127,7 +127,7 @@ def cluster_embeddings(embeddings, n_clusters: int = None, min_cluster_size: int
 
 
 def ctfidf_topics(texts: list, labels, top_n: int = 10, stopwords: set = None,
-                 language: str = "fr", split_apostrophes: bool = False) -> dict:
+                 language: str = "fr") -> dict:
     """Class-based TF-IDF (c-TF-IDF, as in BERTopic) per topic.
 
     For each topic c: score(w, c) = (count(w, c) / total_words(c)) * log(1 + n_topics / df(w))
@@ -138,7 +138,7 @@ def ctfidf_topics(texts: list, labels, top_n: int = 10, stopwords: set = None,
 
     labels = np.asarray(labels)
     stopwords = stopwords or set()
-    tokenized = [tokenize(text, lowercase=True, split_apostrophes=split_apostrophes) for text in texts]
+    tokenized = [tokenize(text, lowercase=True) for text in texts]
     tokenized = [[t for t in tokens if t not in stopwords] for tokens in tokenized]
     unique_labels = sorted(set(labels.tolist()))
     topic_labels = [l for l in unique_labels if l != -1]
@@ -171,7 +171,7 @@ def ctfidf_topics(texts: list, labels, top_n: int = 10, stopwords: set = None,
 
 
 def topics_summary(texts: list, labels, top_n: int = 10, stopwords: set = None,
-                   language: str = "fr", split_apostrophes: bool = False) -> list:
+                   language: str = "fr") -> list:
     """Topic summary: for each topic (label != -1), its size, top c-TF-IDF words and
     the most representative documents (closest to the topic centroid in the raw
     texts is not available here, so the longest documents of the topic are used).
@@ -180,8 +180,7 @@ def topics_summary(texts: list, labels, top_n: int = 10, stopwords: set = None,
     """
 
     labels = np.asarray(labels)
-    ctfidf = ctfidf_topics(texts, labels, top_n=top_n, stopwords=stopwords, language=language,
-                           split_apostrophes=split_apostrophes)
+    ctfidf = ctfidf_topics(texts, labels, top_n=top_n, stopwords=stopwords, language=language)
     topics = []
     for label in sorted(set(labels.tolist())):
         if label == -1:
@@ -200,8 +199,7 @@ def topics_summary(texts: list, labels, top_n: int = 10, stopwords: set = None,
 
 def bertopic_analysis(segments: list, model_name: str = DEFAULT_MODEL, n_clusters: int = None,
                       min_cluster_size: int = 5, top_n: int = 10, language: str = "fr",
-                      stem: bool = False, custom_stopwords_path: str = None, seed: int = 42,
-                      split_apostrophes: bool = False) -> dict:
+                      stem: bool = False, custom_stopwords_path: str = None, seed: int = 42) -> dict:
     """Full BERTopic-style analysis of the corpus segments.
 
     Args:
@@ -214,7 +212,6 @@ def bertopic_analysis(segments: list, model_name: str = DEFAULT_MODEL, n_cluster
         stem: apply light stemming before the c-TF-IDF
         custom_stopwords_path: optional editable stopwords file
         seed: random seed (deterministic clustering)
-        split_apostrophes: split elisions on apostrophes in the c-TF-IDF tokens
     Returns:
         dict with model, n_docs, n_topics, noise count, topics (topics_summary),
         labels (per segment).
@@ -229,12 +226,10 @@ def bertopic_analysis(segments: list, model_name: str = DEFAULT_MODEL, n_cluster
     stopwords = load_stopwords(language, custom_path=custom_stopwords_path)
     if stem:
         from .irastats.text import light_stem, normalize_tokens
-        texts = [" ".join(normalize_tokens(tokenize(t, split_apostrophes=split_apostrophes),
-                                           stopwords=stopwords, stem=True, language=language))
+        texts = [" ".join(normalize_tokens(tokenize(t), stopwords=stopwords, stem=True, language=language))
                  for t in texts]
         stopwords = set()
-    topics = topics_summary(texts, labels, top_n=top_n, stopwords=stopwords, language=language,
-                            split_apostrophes=split_apostrophes)
+    topics = topics_summary(texts, labels, top_n=top_n, stopwords=stopwords, language=language)
     n_noise = int((np.asarray(labels) == -1).sum())
     return {
         "model": model_name,

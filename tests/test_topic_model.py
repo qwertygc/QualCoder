@@ -80,13 +80,11 @@ class TestCtfidf(unittest.TestCase):
         self.assertIn(-1, result)
         self.assertIn(0, result)
 
-    def test_split_apostrophes(self):
+    def test_elision_split_in_tokens(self):
         texts = ["l'homme arrive", "l'homme parti"]
         labels = np.array([0, 0])
-        joined = ctfidf_topics(texts, labels, top_n=5, stopwords={"l"})
-        self.assertIn("l'homme", [w for w, _ in joined[0]])
-        split = ctfidf_topics(texts, labels, top_n=5, stopwords={"l"}, split_apostrophes=True)
-        words = [w for w, _ in split[0]]
+        result = ctfidf_topics(texts, labels, top_n=5, stopwords={"l"})
+        words = [w for w, _ in result[0]]
         self.assertIn("homme", words)
         self.assertNotIn("l", words)
         self.assertNotIn("l'homme", words)

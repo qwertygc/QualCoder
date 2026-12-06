@@ -14,18 +14,11 @@ class TestTokenize(unittest.TestCase):
     def test_lowercase_and_punctuation(self):
         self.assertEqual(tokenize("Le Chat, mange!"), ["le", "chat", "mange"])
 
-    def test_apostrophes_and_hyphens_kept(self):
-        self.assertEqual(tokenize("L'homme porte-monnaie."), ["l'homme", "porte-monnaie"])
+    def test_elision_split_and_hyphens_kept(self):
+        self.assertEqual(tokenize("L'homme porte-monnaie."), ["l", "homme", "porte-monnaie"])
 
-    def test_split_apostrophes(self):
-        self.assertEqual(tokenize("L'homme porte-monnaie.", split_apostrophes=True),
-                         ["l", "homme", "porte-monnaie"])
-
-    def test_split_apostrophes_typographic(self):
-        self.assertEqual(tokenize("l’Homme", split_apostrophes=True), ["l", "homme"])
-
-    def test_split_apostrophes_default_off(self):
-        self.assertEqual(tokenize("L'homme"), ["l'homme"])
+    def test_elision_split_typographic_apostrophe(self):
+        self.assertEqual(tokenize("l’Homme"), ["l", "homme"])
 
     def test_no_lowercase(self):
         self.assertEqual(tokenize("Le Chat", lowercase=False), ["Le", "Chat"])
@@ -93,20 +86,15 @@ class TestNormalize(unittest.TestCase):
     def test_segment_tokens_pipeline(self):
         self.assertEqual(segment_tokens("Le chat!", language="fr", stopwords={"le"}), ["chat"])
 
-    def test_normalize_split_apostrophes_filters_elided_stopwords(self):
+    def test_normalize_filters_elided_stopwords(self):
         tokens = tokenize("L'homme mange")
-        self.assertEqual(normalize_tokens(tokens, stopwords={"l"}, split_apostrophes=True),
-                         ["homme", "mange"])
-        self.assertEqual(normalize_tokens(tokens, stopwords={"l"}), ["l'homme", "mange"])
+        self.assertEqual(tokens, ["l", "homme", "mange"])
+        self.assertEqual(normalize_tokens(tokens, stopwords={"l"}), ["homme", "mange"])
 
-    def test_segment_tokens_split_apostrophes(self):
-        self.assertEqual(
-            segment_tokens("L'homme et le chat", language="fr",
-                           stopwords={"l", "et", "le"}, split_apostrophes=True),
-            ["homme", "chat"])
+    def test_segment_tokens_elision_split(self):
         self.assertEqual(
             segment_tokens("L'homme et le chat", language="fr", stopwords={"l", "et", "le"}),
-            ["l'homme", "chat"])
+            ["homme", "chat"])
 
 
 if __name__ == "__main__":

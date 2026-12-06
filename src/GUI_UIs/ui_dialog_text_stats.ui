@@ -140,16 +140,6 @@ Heavy lemmatizer not used.</string>
           </widget>
          </item>
          <item>
-          <widget class="QCheckBox" name="checkBox_split_apostrophes">
-           <property name="toolTip">
-            <string>Split elisions on intra-word apostrophes (l'homme becomes l + homme), so elided stopwords (l, d, j, ...) are filtered out and forms are counted separately.\nHyphenated compounds (porte-monnaie) are kept. Off by default: IRaMuTeQ behaviour.</string>
-           </property>
-           <property name="text">
-            <string>Split apostrophes (elisions)</string>
-           </property>
-          </widget>
-         </item>
-         <item>
           <widget class="QPushButton" name="pushButton_build_corpus">
            <property name="minimumSize">
             <size>
