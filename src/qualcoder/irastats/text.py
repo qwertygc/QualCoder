@@ -36,9 +36,14 @@ from .. import stopwords as qc_stopwords
 
 logger = logging.getLogger(__name__)
 
-# A token is a run of letters/digits, keeping intra-word apostrophes and hyphens
-# (l'homme, porte-monnaie), as IRaMuTeQ does.
+# A token is a run of letters/digits, keeping intra-word hyphens
+# (porte-monnaie). Intra-word apostrophes are split afterwards (elisions:
+# l'homme -> l, homme), so elided stopwords are filtered out and lexical
+# forms are counted separately.
 TOKEN_RE = re.compile(r"[^\W_]+(?:['’\-][^\W_]+)*", re.UNICODE)
+
+# Apostrophes (straight and typographic) used to split elisions.
+APOSTROPHE_RE = re.compile(r"['’]")
 
 # Light suffix lists, longest first. Only stripped when the remaining stem is
 # at least 4 characters long.
@@ -58,14 +63,18 @@ def tokenize(text: str, lowercase: bool = True) -> list:
         text: raw text
         lowercase: lowercase the tokens
     Returns:
-        List of tokens; punctuation is removed, intra-word apostrophes and
-        hyphens are kept.
+        List of tokens; punctuation is removed, intra-word hyphens are kept
+        (porte-monnaie), and intra-word apostrophes are split (elisions:
+        l'homme -> l, homme).
     """
 
     tokens = TOKEN_RE.findall(text if text else "")
+    split = []
+    for token in tokens:
+        split.extend(part for part in APOSTROPHE_RE.split(token) if part)
     if lowercase:
-        tokens = [token.lower() for token in tokens]
-    return tokens
+        split = [token.lower() for token in split]
+    return split
 
 
 def load_stopwords(language: str = "fr", extra_words: Optional[Iterable[str]] = None,

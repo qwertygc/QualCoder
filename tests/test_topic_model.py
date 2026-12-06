@@ -80,6 +80,15 @@ class TestCtfidf(unittest.TestCase):
         self.assertIn(-1, result)
         self.assertIn(0, result)
 
+    def test_elision_split_in_tokens(self):
+        texts = ["l'homme arrive", "l'homme parti"]
+        labels = np.array([0, 0])
+        result = ctfidf_topics(texts, labels, top_n=5, stopwords={"l"})
+        words = [w for w, _ in result[0]]
+        self.assertIn("homme", words)
+        self.assertNotIn("l", words)
+        self.assertNotIn("l'homme", words)
+
 
 class TestTopicsSummary(unittest.TestCase):
 
