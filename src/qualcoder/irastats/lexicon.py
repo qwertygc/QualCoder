@@ -99,7 +99,8 @@ class LexicalTable:
 def build_lexical_table(segments: list, language: str = "fr", min_freq: int = 1,
                         stopwords: Optional[set] = None, stem: bool = False, lowercase: bool = True,
                         active_forms: Optional[list] = None, supplementary_forms: Optional[list] = None,
-                        custom_stopwords_path: Optional[str] = None) -> LexicalTable:
+                        custom_stopwords_path: Optional[str] = None,
+                        split_apostrophes: bool = False) -> LexicalTable:
     """Build the sparse lexical table (forms x segments) of a corpus.
 
     Args:
@@ -112,13 +113,15 @@ def build_lexical_table(segments: list, language: str = "fr", min_freq: int = 1,
         active_forms: forms forced into the active set whatever their frequency
         supplementary_forms: forms forced into the supplementary set
         custom_stopwords_path: path of an editable stopwords file
+        split_apostrophes: split elisions on apostrophes (l'homme -> l, homme)
     Returns:
         A LexicalTable.
     """
 
     all_stopwords = load_stopwords(language, extra_words=stopwords, custom_path=custom_stopwords_path)
     tokenized = [segment_tokens(segment["text"], language=language, lowercase=lowercase,
-                                stopwords=all_stopwords, stem=stem) for segment in segments]
+                                stopwords=all_stopwords, stem=stem,
+                                split_apostrophes=split_apostrophes) for segment in segments]
 
     counts = Counter()
     for tokens in tokenized:

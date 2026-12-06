@@ -406,7 +406,8 @@ def draw_dendrogram(result: dict, figsize=(10, 7), top_forms: int = 5):
 def reinert_from_segments(segments: list, size: int = 40, min_freq: int = 3, max_classes: int = 10,
                           min_class_size: int = 3, max_iter: int = 100, language: str = "fr",
                           stem: bool = False, stopwords: set = None,
-                          custom_stopwords_path: str = None) -> dict:
+                          custom_stopwords_path: str = None,
+                          split_apostrophes: bool = False) -> dict:
     """Full Reinert pipeline from corpus segments: UCI segmentation, forms x UCI
     matrix of the active forms (frequency >= min_freq), then the CHD.
 
@@ -418,7 +419,8 @@ def reinert_from_segments(segments: list, size: int = 40, min_freq: int = 3, max
     if not uci_segments:
         raise ValueError("No UCI produced from the corpus")
     table = build_lexical_table(uci_segments, language=language, min_freq=min_freq, stem=stem,
-                                stopwords=stopwords, custom_stopwords_path=custom_stopwords_path)
+                                stopwords=stopwords, custom_stopwords_path=custom_stopwords_path,
+                                split_apostrophes=split_apostrophes)
     return reinert_classification(table, uci_texts=[s["text"] for s in uci_segments],
                                   max_classes=max_classes, min_class_size=min_class_size,
                                   max_iter=max_iter)

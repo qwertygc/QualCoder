@@ -54,6 +54,9 @@ class Ui_DialogTextStats(object):
         self.checkBox_stem.setMinimumSize(QtCore.QSize(200, 0))
         self.checkBox_stem.setObjectName("checkBox_stem")
         self.horizontalLayout_corpus_params.addWidget(self.checkBox_stem)
+        self.checkBox_split_apostrophes = QtWidgets.QCheckBox(parent=self.tab_corpus)
+        self.checkBox_split_apostrophes.setObjectName("checkBox_split_apostrophes")
+        self.horizontalLayout_corpus_params.addWidget(self.checkBox_split_apostrophes)
         self.pushButton_build_corpus = QtWidgets.QPushButton(parent=self.tab_corpus)
         self.pushButton_build_corpus.setMinimumSize(QtCore.QSize(32, 32))
         self.pushButton_build_corpus.setMaximumSize(QtCore.QSize(32, 32))
@@ -683,6 +686,9 @@ class Ui_DialogTextStats(object):
         self.checkBox_stem.setToolTip(_translate("DialogTextStats", "Light stemming (truncate trailing suffixes).\n"
 "Heavy lemmatizer not used."))
         self.checkBox_stem.setText(_translate("DialogTextStats", "Light stemming"))
+        self.checkBox_split_apostrophes.setToolTip(_translate("DialogTextStats", "Split elisions on intra-word apostrophes (l'homme becomes l + homme), so elided stopwords (l, d, j, ...) are filtered out and forms are counted separately.\n"
+"Hyphenated compounds (porte-monnaie) are kept. Off by default: IRaMuTeQ behaviour."))
+        self.checkBox_split_apostrophes.setText(_translate("DialogTextStats", "Split apostrophes (elisions)"))
         self.pushButton_build_corpus.setToolTip(_translate("DialogTextStats", "Build the corpus from the current selections.\n"
 "Show a preview of the segments and the corpus size."))
         self.pushButton_export_iramuteq.setToolTip(_translate("DialogTextStats", "Export the current corpus to  IRaMuTeQ text format.\n"

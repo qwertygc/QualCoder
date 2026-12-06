@@ -434,6 +434,7 @@ class DialogTextStats(QtWidgets.QDialog):
                 language=self.comboBox_language.currentText(),
                 min_freq=min_freq,
                 stem=self.checkBox_stem.isChecked(),
+                split_apostrophes=self.checkBox_split_apostrophes.isChecked(),
             )
         except Exception as err:
             logger.error(err)
@@ -806,6 +807,7 @@ class DialogTextStats(QtWidgets.QDialog):
                 min_class_size=self.spinBox_reinert_min_size.value(),
                 language=self.comboBox_language.currentText(),
                 stem=self.checkBox_stem.isChecked(),
+                split_apostrophes=self.checkBox_split_apostrophes.isChecked(),
             )
         except Exception as err:
             logger.error(err)
@@ -946,6 +948,7 @@ class DialogTextStats(QtWidgets.QDialog):
                     top_n=self.spinBox_bertopic_top_words.value(),
                     language=self.comboBox_language.currentText(),
                     stem=self.checkBox_stem.isChecked(),
+                    split_apostrophes=self.checkBox_split_apostrophes.isChecked(),
                 )
             except ImportError as err:
                 logger.error(err)
