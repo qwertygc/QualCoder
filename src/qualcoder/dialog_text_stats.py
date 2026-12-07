@@ -486,9 +486,21 @@ class DialogTextStats(QtWidgets.QDialog):
         progress.setWindowTitle(title)
         progress.setWindowModality(QtCore.Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
+
+        def close_progress():
+            # closing a QProgressDialog emits canceled(): block the signals so
+            # the normal end of the computation is not mistaken for a user cancel
+            progress.blockSignals(True)
+            progress.close()
+
+        def cancel_progress():
+            # only a cancel while the computation is still running discards the result
+            if worker.isRunning():
+                worker.cancel()
+
         worker.failed.connect(lambda msg: Message(self.app, _("Error"), msg, "warning").exec())
-        worker.finished.connect(progress.close)
-        progress.canceled.connect(worker.cancel)
+        worker.finished.connect(close_progress)
+        progress.canceled.connect(cancel_progress)
         worker.start()
         progress.exec()
         if worker.cancelled:
