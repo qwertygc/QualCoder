@@ -236,6 +236,9 @@ class DialogTextStats(QtWidgets.QDialog):
         self._fill_variable_combo(self.comboBox_ca_variable)
         self.comboBox_ca_variable.insertItem(0, _("Segments"), "__segments__")
         self._fill_variable_combo(self.comboBox_bertopic_variable)
+        # sane default for the similarity graph: with minimum frequency 1, large
+        # corpora build millions of edges (several GB of memory)
+        self.spinBox_graph_min_freq.setValue(5)
 
     def _connect_signals(self):
         """Signal connections of the .ui widgets. """
@@ -436,19 +439,15 @@ class DialogTextStats(QtWidgets.QDialog):
         parts = []
         parts.append(_("Files: ") + (str(len(self.file_ids)) if self.file_ids else _("all")))
         parts.append(_("Cases: ") + (str(len(self.case_ids)) if self.case_ids else _("all")))
-        if self.code_ids:
-            parts.append(_("Codes: ") + str(len(self.code_ids)))
-        elif self.checkBox_documents.isChecked():
-            parts.append(_("Codes: ") + _("all (whole documents)"))
-        else:
-            parts.append(_("Codes: ") + _("all (coded segments)"))
+        parts.append(_("Codes: ") + (str(len(self.code_ids)) if self.code_ids else _("all (whole documents)")))
         self.label_selection.setText(" | ".join(parts))
 
     def get_segments(self) -> bool:
         """ Build the segment list from the current selection. Sets self.segments.
-        Coded segments of the selected codes (all codes when none is selected),
-        or the whole documents when the "Whole documents" checkbox is set; the
-        file and case selections always apply, and hidden coders are excluded. """
+        Specific codes selected: only their coded texts (hidden coders excluded);
+        no code selected (all codes): the whole documents. The file and case
+        selections always apply, also in whole-documents mode (documents
+        overlapping the selected cases, with their case attributes). """
 
         try:
             visible_coders = None
@@ -456,20 +455,20 @@ class DialogTextStats(QtWidgets.QDialog):
                 visible_coders = self.app.get_coder_names_in_project(only_visible=True) or None
             except Exception as err:
                 logger.warning("Could not get the visible coder names: %s", err)
-            if self.checkBox_documents.isChecked():
-                self.segments = build_document_segments(
-                    self.app.conn,
-                    file_ids=self.file_ids or None,
-                    case_ids=self.case_ids or None,
-                )
-            else:
+            if self.code_ids:
+                # specific codes selected: only their coded texts
                 self.segments = build_segments(
                     self.app.conn,
                     file_ids=self.file_ids or None,
                     case_ids=self.case_ids or None,
-                    code_ids=self.code_ids or None,
+                    code_ids=self.code_ids,
                     owners=visible_coders,
                 )
+            else:
+                # no code filter (all codes): the whole documents
+                # (the file and case selections both apply)
+                self.segments = build_document_segments(
+                    self.app.conn, file_ids=self.file_ids or None, case_ids=self.case_ids or None)
         except Exception as err:
             logger.error(err)
             Message(self.app, _("Error"), str(err), "warning").exec()
@@ -780,8 +779,8 @@ class DialogTextStats(QtWidgets.QDialog):
         self.parent_textEdit.append(msg)
 
     def export_iramuteq_dialog(self):
-        """ Export the current corpus (coded segments, plus whole documents when
-        the checkbox is set) in the IRaMuTeQ text format: each segment is preceded
+        """ Export the current corpus (coded segments of the selected codes, or
+        whole documents when no code is selected) in the IRaMuTeQ text format: each segment is preceded
         by a "****" line with the starred variables (*code_<modality>, *cas_<modality>,
         *doc_<modality>, and one *<attribute>_<modality> per file/case attribute). """
 

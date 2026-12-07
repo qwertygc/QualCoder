@@ -88,8 +88,8 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Restrict the corpus to the coded texts of the selected codes.
-If no code is selected (all codes), all coded segments are used; check 'Whole documents' to analyze whole documents instead</string>
+            <string>Restrict the corpus to the coded texts of the selected codes. 
+If no code is selected (all codes), the whole documents are used instead</string>
            </property>
            <property name="text">
             <string/>
@@ -140,23 +140,6 @@ Heavy lemmatizer not used.</string>
           </widget>
          </item>
          <item>
-          <widget class="QCheckBox" name="checkBox_documents">
-           <property name="minimumSize">
-            <size>
-             <width>200</width>
-             <height>0</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Analyze the whole documents instead of the coded segments.
-The case selection still applies (documents overlapping the selected cases).</string>
-           </property>
-           <property name="text">
-            <string>Whole documents</string>
-           </property>
-          </widget>
-         </item>
-         <item>
           <widget class="QPushButton" name="pushButton_build_corpus">
            <property name="minimumSize">
             <size>
@@ -195,7 +178,7 @@ Show a preview of the segments and the corpus size.</string>
            </property>
            <property name="toolTip">
             <string>Export the current corpus to  IRaMuTeQ text format.
-Whole documents if 'Whole documents' is checked, otherwise the coded texts of the selected codes (all codes if none selected).</string>
+Whole documents if all codes are selected, otherwise the coded texts of the selected codes.</string>
            </property>
            <property name="text">
             <string/>
@@ -250,7 +233,7 @@ Whole documents if 'Whole documents' is checked, otherwise the coded texts of th
             </size>
            </property>
            <property name="toolTip">
-            <string>Current corpus selection: files, cases and codes. 'Codes: all' = all coded segments (or the whole documents if 'Whole documents' is checked); specific codes = only their coded texts</string>
+            <string>Current corpus selection: files, cases and codes. 'Codes: all' = the whole documents are used (only the file selection applies); specific codes = only their coded texts are used</string>
            </property>
            <property name="text">
             <string>All files, cases and codes</string>
@@ -706,7 +689,7 @@ Hapax = forms occurring only once.</string>
                </rect>
               </property>
               <property name="toolTip">
-               <string>Forms occurring at least this many times appear as nodes. Keep it above 1 on large corpora: with frequency 1 the graph can reach millions of edges.</string>
+               <string>Forms occurring at least this many times appear as nodes.</string>
               </property>
               <property name="text">
                <string>Frequency:</string>
@@ -722,7 +705,7 @@ Hapax = forms occurring only once.</string>
                </rect>
               </property>
               <property name="toolTip">
-               <string>Forms occurring at least this many times appear as nodes. Keep it above 1 on large corpora: with frequency 1 the graph can reach millions of edges.</string>
+               <string>Forms occurring at least this many times appear as nodes.</string>
               </property>
               <property name="minimum">
                <number>1</number>
@@ -731,7 +714,7 @@ Hapax = forms occurring only once.</string>
                <number>9999</number>
               </property>
               <property name="value">
-               <number>5</number>
+               <number>1</number>
               </property>
              </widget>
              <widget class="QLabel" name="label_sim_method">
