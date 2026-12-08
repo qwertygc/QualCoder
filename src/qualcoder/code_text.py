@@ -3356,20 +3356,7 @@ class DialogCodeText(QtWidgets.QWidget):
         for code in self.codes:
             if code['cid'] == item['cid']:
                 color = code['color']
-        fmt = QtGui.QTextCharFormat()
-        if self.highlight_style in ('marker light', 'marker underline'):
-            brush = QBrush(QColor(color.replace("#", "#40")))
-            fmt.setBackground(brush)
-        if self.highlight_style == 'marker underline':
-            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
-            fmt.setUnderlineColor(self._code_label_contrast_color(color))
-        if self.highlight_style == 'marker':
-            brush = QBrush(QColor(color))
-            fmt.setBackground(brush)
-            fmt.setForeground(QBrush(QColor(TextColor(color).recommendation)))
-        if item['important']:
-            fmt.setFontWeight(QtGui.QFont.Weight.Bold)
-        cursor.setCharFormat(fmt)
+        cursor.setCharFormat(self._code_item_format(item, color))
         self.apply_underline_to_overlaps()
 
     # - def overlapping_codes_in_text(self):
@@ -5080,7 +5067,36 @@ class DialogCodeText(QtWidgets.QWidget):
         cursor.setPosition(len(self.text), QtGui.QTextCursor.MoveMode.KeepAnchor)
         cursor.setCharFormat(QtGui.QTextCharFormat())
 
-    def _apply_format_to_code_item(self, item, codes_lookup):  
+    def _code_item_format(self, item, color):
+        """ Build the QTextCharFormat for one coded item: background/underline per
+        self.highlight_style, italic for memos, bold when important.
+        Shared by highlight(), _apply_format_to_code_item() and
+        highlight_selected_overlap() so each style is applied in one place. """
+
+        fmt = QtGui.QTextCharFormat()
+        if self.highlight_style == 'underline':
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
+        if self.highlight_style in ('marker light', 'marker underline'):
+            brush = QBrush(QColor(color.replace("#", "#40")))
+            fmt.setBackground(brush)
+        if self.highlight_style == 'marker underline':
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
+        if self.highlight_style == 'marker':
+            brush = QBrush(QColor(color))
+            fmt.setBackground(brush)
+            text_brush = QBrush(QColor(TextColor(color).recommendation))
+            fmt.setForeground(text_brush)
+        if item.get('memo', '') != "":
+            fmt.setFontItalic(True)
+        else:
+            fmt.setFontItalic(False)
+        if item.get('important'):
+            fmt.setFontWeight(QtGui.QFont.Weight.Bold)
+        return fmt
+
+    def _apply_format_to_code_item(self, item, codes_lookup):
         """ Apply highlight formatting to a single coded text item.
         Extracted from highlight() so it can be reused by the incremental
         refresh path in mark(). Honors self.highlight_style and important state.
@@ -5089,36 +5105,13 @@ class DialogCodeText(QtWidgets.QWidget):
 
         if self.file_ is None:
             return
-        fmt = QtGui.QTextCharFormat()
         cursor = self.ui.plainTextEdit.textCursor()
         cursor.setPosition(int(item['pos0'] - self.file_['start']),
                            QtGui.QTextCursor.MoveMode.MoveAnchor)
         cursor.setPosition(int(item['pos1'] - self.file_['start']),
                            QtGui.QTextCursor.MoveMode.KeepAnchor)
         color = codes_lookup.get(item['cid'], {}).get('color', "#777777")
-
-        if self.highlight_style == 'underline':
-            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
-            fmt.setUnderlineColor(self._code_label_contrast_color(color))
-        if self.highlight_style == 'marker':
-            brush = QBrush(QColor(color))
-            fmt.setBackground(brush)
-            text_brush = QBrush(QColor(TextColor(color).recommendation))
-            fmt.setForeground(text_brush)
-        if self.highlight_style in ('marker light', 'marker underline'):
-            brush = QBrush(QColor(color.replace("#", "#40")))
-            fmt.setBackground(brush)
-        if self.highlight_style == 'marker underline':
-            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
-            fmt.setUnderlineColor(self._code_label_contrast_color(color))
-
-        if item.get('memo', '') != "":
-            fmt.setFontItalic(True)
-        else:
-            fmt.setFontItalic(False)
-        if item.get('important'):
-            fmt.setFontWeight(QtGui.QFont.Weight.Bold)
-
+        fmt = self._code_item_format(item, color)
         self.ui.plainTextEdit.setUpdatesEnabled(False)
         try:
             cursor.mergeCharFormat(fmt)
@@ -5219,42 +5212,15 @@ class DialogCodeText(QtWidgets.QWidget):
             return
         # Add coding highlights
         codes = {x['cid']: x for x in self.codes}
+        cursor = self.ui.plainTextEdit.textCursor()
         for item in self.code_text:
-            fmt = QtGui.QTextCharFormat()
-            cursor = self.ui.plainTextEdit.textCursor()
-            cursor.setPosition(int(item['pos0'] - self.file_['start']), QtGui.QTextCursor.MoveMode.MoveAnchor)
-            cursor.setPosition(int(item['pos1'] - self.file_['start']), QtGui.QTextCursor.MoveMode.KeepAnchor)
-            color = codes.get(item['cid'], {}).get('color', "#777777")  # default gray
-
-            # choose between underline-only and full or transparency background fill
-            if self.highlight_style == 'underline':
-                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
-                fmt.setUnderlineColor(self._code_label_contrast_color(color))
-            if self.highlight_style in ("marker light", "marker underline"):
-                brush = QBrush(QColor(color.replace("#", "#40")))
-                fmt.setBackground(brush)
-            if self.highlight_style == "marker underline":
-                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
-                fmt.setUnderlineColor(self._code_label_contrast_color(color))
-            # Foreground depends on the defined need_white_text color in color_selector
-            if self.highlight_style == "marker":
-                brush = QBrush(QColor(color))
-                fmt.setBackground(brush)
-                text_brush = QBrush(QColor(TextColor(color).recommendation))
-                fmt.setForeground(text_brush)
-
-            # Highlight codes with memos - these are italicised
-            # Italics also used for overlapping codes
-            if item['memo'] != "":
-                fmt.setFontItalic(True)
-            else:
-                fmt.setFontItalic(False)
-            # Bold important codes
-            if item['important']:
-                fmt.setFontWeight(QtGui.QFont.Weight.Bold)
             # The important and linked buttons show only those codings
             if coding_is_shown(self, item):
-                cursor.mergeCharFormat(fmt)  # merge so underline composes correctly <- L
+                cursor.setPosition(int(item['pos0'] - self.file_['start']), QtGui.QTextCursor.MoveMode.MoveAnchor)
+                cursor.setPosition(int(item['pos1'] - self.file_['start']), QtGui.QTextCursor.MoveMode.KeepAnchor)
+                color = codes.get(item['cid'], {}).get('color', "#777777")  # default gray
+                # merge so underline composes correctly <- L
+                cursor.mergeCharFormat(self._code_item_format(item, color))
 
         # Add annotation marks - these are in bold, important codings are also bold
         for note in self.annotations:

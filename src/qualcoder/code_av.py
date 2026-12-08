@@ -374,10 +374,10 @@ class DialogCodeAV(QtWidgets.QDialog):
         # Default split: two thirds AV area, one third transcript.
         self.ui.splitter_right.setStretchFactor(0, 2)
         self.ui.splitter_right.setStretchFactor(1, 1)
-        # Transcript highlight style: 'marker' or 'underline', shared with code_text via the
-        # same settings key.
+        # Transcript highlight style, shared with code_text via the same settings key.
         saved_style = self.app.settings.get('codetext_highlight_style', None)
-        self.highlight_style = saved_style if saved_style in ('marker', 'underline') else 'marker'
+        self.highlight_style = saved_style if saved_style in (
+            'marker', 'marker light', 'underline', 'marker underline') else 'marker'
         # Coding bands live in the scrollable widget_tracks; the seekbar shows only the
         # tinted waveform, full width like the slider.
         self.ui.widget_seekbar.set_lanes_visible(False)
@@ -3873,9 +3873,10 @@ class DialogCodeAV(QtWidgets.QDialog):
         return col
 
     def set_highlight_style(self, style):
-        """ Set the transcript highlight style ('marker'/'underline') and persist it
-        in the key shared with code_text. """
-        if style not in ('marker', 'underline') or style == self.highlight_style:
+        """ Set the transcript highlight style ('marker', 'marker light', 'underline' or
+        'marker underline') and persist it in the key shared with code_text. """
+        if style not in ('marker', 'marker light', 'underline', 'marker underline') \
+                or style == self.highlight_style:
             return
         self.highlight_style = style
         self.app.settings['codetext_highlight_style'] = style
@@ -3902,6 +3903,11 @@ class DialogCodeAV(QtWidgets.QDialog):
                 # Dashed underline in the code colour, contrast adjusted.
                 fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
                 fmt.setUnderlineColor(self._underline_contrast_color(color))
+            elif self.highlight_style in ('marker light', 'marker underline'):
+                fmt.setBackground(QBrush(QColor(color.replace("#", "#40"))))
+                if self.highlight_style == 'marker underline':
+                    fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+                    fmt.setUnderlineColor(self._underline_contrast_color(color))
             else:
                 fmt.setBackground(QBrush(QColor(color)))
                 # Foreground depends on the defined need_white_text color in color_selector
@@ -4064,14 +4070,20 @@ class DialogCodeAV(QtWidgets.QDialog):
         action_set_bookmark = None
         if self.transcription is not None:
             action_set_bookmark = menu.addAction(_("Set bookmark (B)"))
-        # Highlight style: offer the one NOT active, as in code_text.
+        # Highlight style: offer the ones NOT active, as in code_text.
         style_menu = menu.addMenu(_("Highlight style"))
         action_style_marker = None
+        action_style_marker_light = None
         action_style_underline = None
+        action_style_marker_underline = None
         if self.highlight_style != 'marker':
             action_style_marker = style_menu.addAction(_("Marker"))
+        if self.highlight_style != 'marker light':
+            action_style_marker_light = style_menu.addAction(_("Marker light"))
         if self.highlight_style != 'underline':
             action_style_underline = style_menu.addAction(_("Underline"))
+        if self.highlight_style != 'marker underline':
+            action_style_marker_underline = style_menu.addAction(_("Marker underline"))
         if action_play_text:
             menu.addSeparator()
             menu.addAction(action_play_text)
@@ -4105,8 +4117,14 @@ class DialogCodeAV(QtWidgets.QDialog):
         if action_style_marker is not None and action == action_style_marker:
             self.set_highlight_style('marker')
             return
+        if action_style_marker_light is not None and action == action_style_marker_light:
+            self.set_highlight_style('marker light')
+            return
         if action_style_underline is not None and action == action_style_underline:
             self.set_highlight_style('underline')
+            return
+        if action_style_marker_underline is not None and action == action_style_marker_underline:
+            self.set_highlight_style('marker underline')
             return
         if action_set_bookmark is not None and action == action_set_bookmark:
             cur = self.app.conn.cursor()
