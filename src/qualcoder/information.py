@@ -506,8 +506,7 @@ lexicometry_information = f'<h2>{_("Lexicometry. Text analysis.")}</h2>\
 <h3>{_("Topics tab")}</h3>\
 {_("BERT: Bidirectional Encoder Representations from Transformers. Reads text before and after a word to get context.")}<br />\
 {_("c-TF-IDF: Modified TF-IDF formula. TF = term frequency. IDF - Inverse document frequency.")}<br />\
-{_("infloat/mulitlingual-e5 large : Open source text embedding model from Microsoft.")}<br />\
-{_("paraphrase-multilingual-MiniLM-L12-v2 : Lightweight rembedding model.")}<br />'
+{_("infloat/mulitlingual-e5 large : Open source text embedding model from Microsoft, downloaded by the AI setup.")}<br />'
 
 def project_tab_info():
     """Return translated Markdown for the Project tab placeholder."""

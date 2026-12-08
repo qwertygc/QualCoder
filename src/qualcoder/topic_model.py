@@ -47,7 +47,6 @@ from .irastats.text import load_stopwords, tokenize
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
 AI_MODEL = "intfloat/multilingual-e5-large"  # downloaded by QualCoder's AI setup
 
 # default embedding context in tokens; the models used here support up to 512
@@ -69,7 +68,7 @@ def cached_model_folder(model_name: str) -> Optional[str]:
     return None
 
 
-def compute_embeddings(texts: list, model_name: str = DEFAULT_MODEL,
+def compute_embeddings(texts: list, model_name: str = AI_MODEL,
                        max_tokens: int = DEFAULT_MAX_TOKENS, cancel_check=None) -> np.ndarray:
     """BERT-based sentence embeddings with sentence-transformers (lazy import).
 
@@ -97,7 +96,8 @@ def compute_embeddings(texts: list, model_name: str = DEFAULT_MODEL,
         model.max_seq_length = max_tokens
     if cancel_check is not None and cancel_check():
         raise AnalysisCancelled()
-    return np.asarray(model.encode(list(texts), show_progress_bar=False), dtype=float)
+    prefix = "passage: " if "e5" in model_name.lower() else ""
+    return np.asarray(model.encode([prefix + text for text in texts], show_progress_bar=False), dtype=float)
 
 
 def _kmeans_numpy(X: np.ndarray, k: int, seed: int = 42, max_iter: int = 100) -> np.ndarray:
@@ -231,7 +231,7 @@ def topics_summary(texts: list, labels, top_n: int = 10, stopwords: set = None,
     return topics
 
 
-def bertopic_analysis(segments: list, model_name: str = DEFAULT_MODEL, n_clusters: int = None,
+def bertopic_analysis(segments: list, model_name: str = AI_MODEL, n_clusters: int = None,
                       min_cluster_size: int = 5, top_n: int = 10, language: str = "fr",
                       stem: bool = False, custom_stopwords_path: str = None, seed: int = 42,
                       max_tokens: int = DEFAULT_MAX_TOKENS, cancel_check=None) -> dict:

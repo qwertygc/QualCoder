@@ -50,7 +50,6 @@ from .irastats.ca import ca_coordinate_rows, correspondence_analysis, lexical_ta
 from .irastats.reinert import draw_dendrogram, reinert_from_segments
 from .topic_model import (
     AI_MODEL,
-    DEFAULT_MODEL,
     bertopic_analysis,
     plot_topic_distribution,
     plot_topic_sizes,
@@ -231,7 +230,7 @@ class DialogTextStats(QtWidgets.QDialog):
         self.comboBox_bertopic_unit.addItem(_("Coded segments"), "segments")
         self.comboBox_bertopic_unit.addItem(_("Whole documents"), "documents")
         self.comboBox_bertopic_unit.addItem(_("Initial context unit (~40 occurrences)"), "uci")
-        self.comboBox_bertopic_model.addItems([DEFAULT_MODEL, AI_MODEL])
+        self.comboBox_bertopic_model.addItems([AI_MODEL])
         self._fill_variable_combo(self.comboBox_stats_variable)
         self._fill_variable_combo(self.comboBox_ca_variable)
         self.comboBox_ca_variable.insertItem(0, _("Segments"), "__segments__")
@@ -1036,7 +1035,7 @@ class DialogTextStats(QtWidgets.QDialog):
     def _bertopic_params(self) -> dict:
         """ Current screen options of the Topics analysis. """
 
-        return {"model": self.comboBox_bertopic_model.currentText().strip() or DEFAULT_MODEL,
+        return {"model": self.comboBox_bertopic_model.currentText().strip() or AI_MODEL,
                 "unit": self.comboBox_bertopic_unit.currentData(),
                 "min_cluster_size": self.spinBox_bertopic_min_size.value(),
                 "top_n": self.spinBox_bertopic_top_words.value(),
@@ -1046,8 +1045,8 @@ class DialogTextStats(QtWidgets.QDialog):
     def run_bertopic(self):
         """ BERTopic-style analysis of the corpus: BERT embeddings
         (sentence-transformers), clustering, c-TF-IDF topic words. Runs in a
-        background thread with a cancellable progress dialog: the first run
-        downloads the BERT model and can take minutes. """
+        background thread with a cancellable progress dialog: the embedding
+        model comes from the AI setup cache and the first run can take minutes. """
 
         if not self.get_segments():  # always rebuild: the selection may have changed
             return
@@ -1089,7 +1088,7 @@ class DialogTextStats(QtWidgets.QDialog):
         result = self._run_with_progress(
             _("Topics"),
             _("Loading the BERT model and computing the topics.\n"
-              "The first run downloads the model and can take several minutes - please wait..."),
+              "The model is loaded from the AI setup cache and the first run can take several minutes - please wait..."),
             compute)
         if result is None:  # cancelled, failed or missing packages
             return
