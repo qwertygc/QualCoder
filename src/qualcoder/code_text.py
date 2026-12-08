@@ -5126,7 +5126,7 @@ class DialogCodeText(QtWidgets.QWidget):
           1) format the new code's range only
           2) refresh the tooltip event filter with the updated self.code_text
           3) apply overlap underlines that involve the new code only
-             (skipped in 'underline'/'marker underline' mode or when 'important' filter is on)
+             (skipped in 'underline' mode or when 'important' filter is on)
           4) repaint the side margin """
 
         if self.file_ is None:
@@ -5147,14 +5147,38 @@ class DialogCodeText(QtWidgets.QWidget):
                 self.app, self.code_text, self.codes, self.annotations, self.file_)
         # 3) Underline overlaps that involve the new code (O(n) instead of O(n^2))
         if not (self.important or self.linked_only) and \
-                getattr(self, 'highlight_style', 'marker') not in ('underline', 'marker underline'):
+                getattr(self, 'highlight_style', 'marker') != 'underline':
             self._apply_overlap_underlines_for_code(new_coded)
         # 4) Repaint the side margin
         if hasattr(self, 'coding_margin') and self.coding_margin is not None:
             self.coding_margin.update()
 
+    def _overlap_format(self, color):
+        """ Format marking an overlap region, per highlight style: white/black
+        single underline in 'marker' mode, a darker translucent fill in
+        'marker light', and a darker fill plus a white/black wavy underline in
+        'marker underline' (distinct from the solid coloured per-code underline).
+        'underline' mode is skipped by the callers. """
+
+        fmt = QtGui.QTextCharFormat()
+        style = getattr(self, 'highlight_style', 'marker')
+        if style in ('marker light', 'marker underline'):
+            fill = QColor(color)
+            fill.setAlpha(90)
+            fmt.setBackground(QBrush(fill))
+        if style in ('marker', 'marker underline'):
+            if style == 'marker underline':
+                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.WaveUnderline)
+            else:
+                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+            if self.app.settings['stylesheet'] == 'dark':
+                fmt.setUnderlineColor(QColor("#000000"))
+            else:
+                fmt.setUnderlineColor(QColor("#FFFFFF"))
+        return fmt
+
     def _apply_overlap_underlines_for_code(self, new_coded):  # <- L
-        """ Underline the overlap regions between 'new_coded' and the rest of
+        """ Mark the overlap regions between 'new_coded' and the rest of
         self.code_text. Same visual style as apply_underline_to_overlaps but
         O(n) instead of O(n^2): only the new code is compared against existing
         ones. Batches mergeCharFormat inside one setUpdatesEnabled window. """
@@ -5165,15 +5189,9 @@ class DialogCodeText(QtWidgets.QWidget):
         new_p1 = new_coded['pos1']
         if new_p0 == new_p1:
             return
+        color = new_coded.get('color', "#777777")
 
         cursor = self.ui.plainTextEdit.textCursor()
-        fmt = QtGui.QTextCharFormat()
-        fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
-        if self.app.settings['stylesheet'] == 'dark':
-            fmt.setUnderlineColor(QColor("#000000"))
-        else:
-            fmt.setUnderlineColor(QColor("#FFFFFF"))
-
         self.ui.plainTextEdit.setUpdatesEnabled(False)
         try:
             for other in self.code_text:
@@ -5193,7 +5211,7 @@ class DialogCodeText(QtWidgets.QWidget):
                                    QtGui.QTextCursor.MoveMode.MoveAnchor)
                 cursor.setPosition(ov_end - self.file_['start'],
                                    QtGui.QTextCursor.MoveMode.KeepAnchor)
-                cursor.mergeCharFormat(fmt)
+                cursor.mergeCharFormat(self._overlap_format(color))
         finally:
             self.ui.plainTextEdit.setUpdatesEnabled(True)
 
@@ -5244,41 +5262,39 @@ class DialogCodeText(QtWidgets.QWidget):
             self.coding_margin.update()
 
     def apply_underline_to_overlaps(self):
-        """ Apply underline format to coded text sections which are overlapping.
+        """ Mark the coded text sections which are overlapping, via _overlap_format:
+        white/black single underline in 'marker' mode, darker translucent fill in
+        'marker light', darker fill plus white/black wavy underline in
+        'marker underline'.
         Qt underline options: # NoUnderline, SingleUnderline, DashUnderline, DotLine, DashDotLine, WaveUnderline
         Adjust for start of text file, as this may be a smaller portion of the full text file.
         """
 
         if self.important or self.linked_only:
             return
-        # skip in 'underline' and 'marker underline' modes to preserve the per-code
-        # coloured underlines (a flat mono-coloured underline would hide the code colour).
-        if getattr(self, 'highlight_style', 'marker') in ('underline', 'marker underline'):
+        # skip in 'underline' mode to preserve the per-code dashed coloured underlines
+        if getattr(self, 'highlight_style', 'marker') == 'underline':
             return
+        codes = {x['cid']: x for x in self.codes}
         overlaps = []
         for i in self.code_text:
+            color_i = codes.get(i['cid'], {}).get('color', "#777777")
             for j in self.code_text:
                 if j != i:
                     if j['pos0'] <= i['pos0'] <= j['pos1']:
                         if (j['pos0'] >= i['pos0'] and j['pos1'] <= i['pos1']) and (j['pos0'] != j['pos1']):
-                            overlaps.append([j['pos0'], j['pos1']])
+                            overlaps.append([j['pos0'], j['pos1'], color_i])
                         elif (i['pos0'] >= j['pos0'] and i['pos1'] <= j['pos1']) and (i['pos0'] != i['pos1']):
-                            overlaps.append([i['pos0'], i['pos1']])
+                            overlaps.append([i['pos0'], i['pos1'], color_i])
                         elif j['pos0'] > i['pos0'] and (j['pos0'] != i['pos1']):
-                            overlaps.append([j['pos0'], i['pos1']])
+                            overlaps.append([j['pos0'], i['pos1'], color_i])
                         elif j['pos1'] != i['pos0']:  # j['pos0'] < i['pos0']:
-                            overlaps.append([j['pos1'], i['pos0']])
+                            overlaps.append([j['pos1'], i['pos0'], color_i])
         cursor = self.ui.plainTextEdit.textCursor()
         for o in overlaps:
-            fmt = QtGui.QTextCharFormat()
-            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
-            if self.app.settings['stylesheet'] == 'dark':
-                fmt.setUnderlineColor(QColor("#000000"))
-            else:
-                fmt.setUnderlineColor(QColor("#FFFFFF"))
             cursor.setPosition(o[0] - self.file_['start'], QtGui.QTextCursor.MoveMode.MoveAnchor)
             cursor.setPosition(o[1] - self.file_['start'], QtGui.QTextCursor.MoveMode.KeepAnchor)
-            cursor.mergeCharFormat(fmt)
+            cursor.mergeCharFormat(self._overlap_format(o[2]))
 
     def mark(self):
         """ Mark selected text in file with currently selected code.

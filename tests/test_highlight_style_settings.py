@@ -208,11 +208,20 @@ class TestHighlightStyleSettings(TestCase):
                 finally:
                     painter.end()
                 self.assertEqual(rendered.pixelColor(15, 15), QtGui.QColor(255 - alpha, 255 - alpha, 255))
-                # The newer red coding wins in the overlap without mixing with blue.
-                self.assertEqual(rendered.pixelColor(25, 15), QtGui.QColor(255, 255 - alpha, 255 - alpha))
-                self.assertEqual(rendered.pixelColor(25, 15), rendered.pixelColor(45, 15))
-                # The document's black text remains visible beneath the translucent fill.
-                self.assertEqual(rendered.pixelColor(25, 19), QtGui.QColor(alpha, 0, 0))
+                if style in ('marker light', 'marker underline'):
+                    # Light fills stack on overlaps: the overlap blends both code
+                    # colours and differs from the non-overlap part of the newer code.
+                    overlap_pixel = rendered.pixelColor(25, 15)
+                    self.assertNotEqual(overlap_pixel, rendered.pixelColor(45, 15))
+                    self.assertLess(overlap_pixel.green(), 200)
+                    # The document's black text remains visible beneath the stacked fills.
+                    self.assertLess(rendered.pixelColor(25, 19).red(), 100)
+                else:
+                    # The newer red coding wins in the overlap without mixing with blue.
+                    self.assertEqual(rendered.pixelColor(25, 15), QtGui.QColor(255, 255 - alpha, 255 - alpha))
+                    self.assertEqual(rendered.pixelColor(25, 15), rendered.pixelColor(45, 15))
+                    # The document's black text remains visible beneath the translucent fill.
+                    self.assertEqual(rendered.pixelColor(25, 19), QtGui.QColor(alpha, 0, 0))
                 # 'marker underline' also draws a solid coloured underline under the
                 # coded line (mark bottom = 30, line at y ~29); the other fill
                 # styles do not.

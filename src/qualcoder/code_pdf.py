@@ -315,22 +315,27 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
         if highlight_style in ('marker', 'marker light', 'marker underline'):
             # Marker: overlap colors do not blend; the most recent code shows over
             # the text (painted newest-to-oldest, each area filled once) and every
-            # code's identity is still given by the margin bars.
+            # code's identity is still given by the margin bars. In the light styles
+            # the translucent fills are allowed to stack, so overlaps appear darker.
             if self.text_marks:
                 painter.save()
                 painter.setPen(Qt.PenStyle.NoPen)
                 painted_region = QtGui.QRegion()
+                stack_fills = highlight_style in ('marker light', 'marker underline')
                 for mark_rect, _color, info in sorted(
                         self.text_marks,
                         key=lambda m: (m[2].get('date', ''), m[2].get('ctid', 0)),
                         reverse=True):
+                    fill = QColor(info['color'])
+                    fill.setAlpha(40 if stack_fills else 110)
+                    if stack_fills:
+                        painter.fillRect(mark_rect, fill)
+                        continue
                     aligned = mark_rect.toAlignedRect()
                     remaining = QtGui.QRegion(aligned).subtracted(painted_region)
                     if remaining.isEmpty():
                         continue
                     painter.setClipRegion(remaining)
-                    fill = QColor(info['color'])
-                    fill.setAlpha(40 if highlight_style in ('marker light', 'marker underline') else 110)
                     painter.fillRect(mark_rect, fill)
                     painted_region = painted_region.united(aligned)
                 painter.restore()
