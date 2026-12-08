@@ -213,3 +213,11 @@ class TestHighlightStyleSettings(TestCase):
                 self.assertEqual(rendered.pixelColor(25, 15), rendered.pixelColor(45, 15))
                 # The document's black text remains visible beneath the translucent fill.
                 self.assertEqual(rendered.pixelColor(25, 19), QtGui.QColor(alpha, 0, 0))
+                # 'marker light' also draws a solid coloured underline under the coded
+                # line (mark bottom = 30, line at y ~29); 'marker' does not.
+                underline_pixel = rendered.pixelColor(15, 29)
+                if style == 'marker light':
+                    self.assertGreater(underline_pixel.blue(), 200)
+                    self.assertLess(underline_pixel.red(), 60)
+                elif style == 'marker':
+                    self.assertGreater(underline_pixel.red(), 100)

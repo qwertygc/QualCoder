@@ -3355,6 +3355,8 @@ class DialogCodeText(QtWidgets.QWidget):
         if self.highlight_style == 'marker light':
             brush = QBrush(QColor(color.replace("#", "#40")))
             fmt.setBackground(brush)
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
         if self.highlight_style == 'marker':
             brush = QBrush(QColor(color))
             fmt.setBackground(brush)
@@ -5100,6 +5102,8 @@ class DialogCodeText(QtWidgets.QWidget):
         if self.highlight_style == 'marker light':
             brush = QBrush(QColor(color.replace("#", "#40")))
             fmt.setBackground(brush)
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
 
         if item.get('memo', '') != "":
             fmt.setFontItalic(True)
@@ -5122,7 +5126,7 @@ class DialogCodeText(QtWidgets.QWidget):
           1) format the new code's range only
           2) refresh the tooltip event filter with the updated self.code_text
           3) apply overlap underlines that involve the new code only
-             (skipped in 'underline' mode or when 'important' filter is on)
+             (skipped in 'underline'/'marker light' mode or when 'important' filter is on)
           4) repaint the side margin """
 
         if self.file_ is None:
@@ -5142,7 +5146,8 @@ class DialogCodeText(QtWidgets.QWidget):
             self.eventFilterTT.set_codes_and_annotations(
                 self.app, self.code_text, self.codes, self.annotations, self.file_)
         # 3) Underline overlaps that involve the new code (O(n) instead of O(n^2))
-        if not (self.important or self.linked_only) and getattr(self, 'highlight_style', 'marker') != 'underline':
+        if not (self.important or self.linked_only) and \
+                getattr(self, 'highlight_style', 'marker') not in ('underline', 'marker light'):
             self._apply_overlap_underlines_for_code(new_coded)
         # 4) Repaint the side margin
         if hasattr(self, 'coding_margin') and self.coding_margin is not None:
@@ -5221,6 +5226,8 @@ class DialogCodeText(QtWidgets.QWidget):
             if self.highlight_style == "marker light":
                 brush = QBrush(QColor(color.replace("#", "#40")))
                 fmt.setBackground(brush)
+                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.SingleUnderline)
+                fmt.setUnderlineColor(self._code_label_contrast_color(color))
             # Foreground depends on the defined need_white_text color in color_selector
             if self.highlight_style == "marker":
                 brush = QBrush(QColor(color))
@@ -5270,9 +5277,9 @@ class DialogCodeText(QtWidgets.QWidget):
 
         if self.important or self.linked_only:
             return
-        # skip in 'underline' mode to preserve per-code dashed coloured <- L
-        # underlines (a flat mono-coloured underline would hide the code colour).
-        if getattr(self, 'highlight_style', 'marker') == 'underline':
+        # skip in 'underline' and 'marker light' modes to preserve the per-code
+        # coloured underlines (a flat mono-coloured underline would hide the code colour).
+        if getattr(self, 'highlight_style', 'marker') in ('underline', 'marker light'):
             return
         overlaps = []
         for i in self.code_text:

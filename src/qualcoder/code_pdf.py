@@ -309,18 +309,10 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QtGui.QPen(QColor(170, 170, 175), 0))
         painter.drawRect(rect)
-        # Text codings: full or light marker fill, or a dashed underline.
+        # Text codings: full marker fill, light marker fill with a solid coloured
+        # underline, or a dashed underline.
         highlight_style = getattr(self.view.dialog, 'highlight_style', 'marker')
-        if highlight_style == 'underline':
-            for mark_rect, _color, info in self.text_marks:
-                pen = QtGui.QPen(QColor(info['color']), 1.2, Qt.PenStyle.DashLine)
-                pen.setCosmetic(True)
-                painter.setPen(pen)
-                y_under = mark_rect.bottom() - 0.8
-                painter.drawLine(QtCore.QPointF(mark_rect.left(), y_under),
-                                 QtCore.QPointF(mark_rect.right(), y_under))
-            painter.setPen(Qt.PenStyle.NoPen)
-        else:
+        if highlight_style in ('marker', 'marker light'):
             # Marker: overlap colors do not blend; the most recent code shows over
             # the text (painted newest-to-oldest, each area filled once) and every
             # code's identity is still given by the margin bars.
@@ -342,6 +334,24 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
                     painter.fillRect(mark_rect, fill)
                     painted_region = painted_region.united(aligned)
                 painter.restore()
+        if highlight_style == 'underline':
+            for mark_rect, _color, info in self.text_marks:
+                pen = QtGui.QPen(QColor(info['color']), 1.2, Qt.PenStyle.DashLine)
+                pen.setCosmetic(True)
+                painter.setPen(pen)
+                y_under = mark_rect.bottom() - 0.8
+                painter.drawLine(QtCore.QPointF(mark_rect.left(), y_under),
+                                 QtCore.QPointF(mark_rect.right(), y_under))
+            painter.setPen(Qt.PenStyle.NoPen)
+        elif highlight_style == 'marker light':
+            for mark_rect, _color, info in self.text_marks:
+                pen = QtGui.QPen(QColor(info['color']), 1.2, Qt.PenStyle.SolidLine)
+                pen.setCosmetic(True)
+                painter.setPen(pen)
+                y_under = mark_rect.bottom() - 0.8
+                painter.drawLine(QtCore.QPointF(mark_rect.left(), y_under),
+                                 QtCore.QPointF(mark_rect.right(), y_under))
+            painter.setPen(Qt.PenStyle.NoPen)
 
         # Annotations: wavy underline in its own color (purple), distinct from codings and
         # from the search highlight. Always drawn, whatever the highlight style; hovering
