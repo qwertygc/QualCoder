@@ -309,10 +309,10 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QtGui.QPen(QColor(170, 170, 175), 0))
         painter.drawRect(rect)
-        # Text codings: full marker fill, light marker fill with a solid coloured
-        # underline, or a dashed underline.
+        # Text codings: full marker fill, light marker fill, light marker fill with a
+        # solid coloured underline, or a dashed underline.
         highlight_style = getattr(self.view.dialog, 'highlight_style', 'marker')
-        if highlight_style in ('marker', 'marker light'):
+        if highlight_style in ('marker', 'marker light', 'marker underline'):
             # Marker: overlap colors do not blend; the most recent code shows over
             # the text (painted newest-to-oldest, each area filled once) and every
             # code's identity is still given by the margin bars.
@@ -330,7 +330,7 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
                         continue
                     painter.setClipRegion(remaining)
                     fill = QColor(info['color'])
-                    fill.setAlpha(40 if highlight_style == 'marker light' else 110)
+                    fill.setAlpha(40 if highlight_style in ('marker light', 'marker underline') else 110)
                     painter.fillRect(mark_rect, fill)
                     painted_region = painted_region.united(aligned)
                 painter.restore()
@@ -343,7 +343,7 @@ class PdfPageItem(QtWidgets.QGraphicsItem):
                 painter.drawLine(QtCore.QPointF(mark_rect.left(), y_under),
                                  QtCore.QPointF(mark_rect.right(), y_under))
             painter.setPen(Qt.PenStyle.NoPen)
-        elif highlight_style == 'marker light':
+        elif highlight_style == 'marker underline':
             for mark_rect, _color, info in self.text_marks:
                 pen = QtGui.QPen(QColor(info['color']), 1.2, Qt.PenStyle.SolidLine)
                 pen.setCosmetic(True)
@@ -1718,7 +1718,7 @@ class DialogCodePdf(QtWidgets.QWidget):
             saved_style = self.app.settings.get('codetext_highlight_style', None)
         except (KeyError, AttributeError):
             saved_style = None
-        if saved_style in ('marker', 'marker light', 'underline'):
+        if saved_style in ('marker', 'marker light', 'underline', 'marker underline'):
             self.highlight_style = saved_style
         else:
             self.highlight_style = 'marker'
@@ -4534,11 +4534,13 @@ class DialogCodePdf(QtWidgets.QWidget):
         action_style_marker = style_menu.addAction(_("Marker"))
         action_style_marker_light = style_menu.addAction(_("Marker light"))
         action_style_underline = style_menu.addAction(_("Underline"))
+        action_style_marker_underline = style_menu.addAction(_("Marker underline"))
         style_group = QtGui.QActionGroup(style_menu)
         style_group.setExclusive(True)
         for style_action, style in ((action_style_marker, 'marker'),
                                     (action_style_marker_light, 'marker light'),
-                                    (action_style_underline, 'underline')):
+                                    (action_style_underline, 'underline'),
+                                    (action_style_marker_underline, 'marker underline')):
             style_action.setCheckable(True)
             style_group.addAction(style_action)
             style_action.setChecked(self.highlight_style == style)
@@ -4637,6 +4639,9 @@ class DialogCodePdf(QtWidgets.QWidget):
             return
         if action == action_style_marker_light:
             self._set_highlight_style('marker light')
+            return
+        if action == action_style_marker_underline:
+            self._set_highlight_style('marker underline')
             return
         if action == action_style_underline:
             self._set_highlight_style('underline')
@@ -5866,11 +5871,13 @@ class DialogCodePdf(QtWidgets.QWidget):
         action_style_marker = style_menu.addAction(_("Marker"))
         action_style_marker_light = style_menu.addAction(_("Marker light"))
         action_style_underline = style_menu.addAction(_("Underline"))
+        action_style_marker_underline = style_menu.addAction(_("Marker underline"))
         style_group = QtGui.QActionGroup(style_menu)
         style_group.setExclusive(True)
         for style_action, style in ((action_style_marker, 'marker'),
                                     (action_style_marker_light, 'marker light'),
-                                    (action_style_underline, 'underline')):
+                                    (action_style_underline, 'underline'),
+                                    (action_style_marker_underline, 'marker underline')):
             style_action.setCheckable(True)
             style_group.addAction(style_action)
             style_action.setChecked(self.highlight_style == style)
@@ -5892,6 +5899,9 @@ class DialogCodePdf(QtWidgets.QWidget):
             return
         if action == action_style_marker_light:
             self._set_highlight_style('marker light')
+            return
+        if action == action_style_marker_underline:
+            self._set_highlight_style('marker underline')
             return
         if action == action_style_underline:
             self._set_highlight_style('underline')
@@ -6039,10 +6049,10 @@ class DialogCodePdf(QtWidgets.QWidget):
         """Change the PDF highlight style and repaint the layers.
 
         Args:
-            style: The shared highlight style ('marker', 'marker light', or 'underline').
+            style: The shared highlight style ('marker', 'marker light', 'underline', or 'marker underline').
         """
 
-        if style not in ('marker', 'marker light', 'underline') or style == self.highlight_style:
+        if style not in ('marker', 'marker light', 'underline', 'marker underline') or style == self.highlight_style:
             return
         self.highlight_style = style
         try:
@@ -6056,7 +6066,7 @@ class DialogCodePdf(QtWidgets.QWidget):
 
         if style is None:
             style = self.app.settings.get('codetext_highlight_style', 'marker')
-        if style not in ('marker', 'marker light', 'underline'):
+        if style not in ('marker', 'marker light', 'underline', 'marker underline'):
             style = 'marker'
         self._set_highlight_style(style)
 

@@ -729,6 +729,11 @@ language = it</string>
                  <string>underline</string>
                 </property>
                </item>
+               <item>
+                <property name="text">
+                 <string>marker underline</string>
+                </property>
+               </item>
               </widget>
              </item>
             </layout>

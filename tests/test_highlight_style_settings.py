@@ -18,7 +18,7 @@ from qualcoder.settings import DialogSettings
 
 
 class TestHighlightStyleSettings(TestCase):
-    styles = ('marker', 'marker light', 'underline')
+    styles = ('marker', 'marker light', 'underline', 'marker underline')
 
     @classmethod
     def setUpClass(cls):
@@ -198,7 +198,7 @@ class TestHighlightStyleSettings(TestCase):
             (QtCore.QRectF(20, 10, 30, 20), QtGui.QColor('red'),
              {'color': '#ff0000', 'date': '2026-11-02', 'ctid': 2}),
         ]
-        for style, alpha in (('marker', 110), ('marker light', 40), ('underline', 0)):
+        for style, alpha in (('marker', 110), ('marker light', 40), ('underline', 0), ('marker underline', 40)):
             with self.subTest(style=style):
                 view.dialog.highlight_style = style
                 rendered = QtGui.QImage(60, 40, QtGui.QImage.Format.Format_RGB32)
@@ -213,11 +213,12 @@ class TestHighlightStyleSettings(TestCase):
                 self.assertEqual(rendered.pixelColor(25, 15), rendered.pixelColor(45, 15))
                 # The document's black text remains visible beneath the translucent fill.
                 self.assertEqual(rendered.pixelColor(25, 19), QtGui.QColor(alpha, 0, 0))
-                # 'marker light' also draws a solid coloured underline under the coded
-                # line (mark bottom = 30, line at y ~29); 'marker' does not.
+                # 'marker underline' also draws a solid coloured underline under the
+                # coded line (mark bottom = 30, line at y ~29); the other fill
+                # styles do not.
                 underline_pixel = rendered.pixelColor(15, 29)
-                if style == 'marker light':
+                if style == 'marker underline':
                     self.assertGreater(underline_pixel.blue(), 200)
                     self.assertLess(underline_pixel.red(), 60)
-                elif style == 'marker':
+                elif style in ('marker', 'marker light'):
                     self.assertGreater(underline_pixel.red(), 100)
