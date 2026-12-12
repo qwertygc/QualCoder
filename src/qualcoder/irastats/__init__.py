@@ -32,7 +32,10 @@ can be unit-tested without a GUI:
 - lexicon: sparse lexical table (forms x segments), active/supplementary forms.
 - descstats: descending (lexicometric) statistics.
 - specificites: chi-square specificities per partition variable.
-- ca: correspondence analysis (CA) via SVD.
+- ca: correspondence analysis (CA) via SVD, and multiple correspondence
+  analysis (MCA / AFCM) of the partition variables.
+- concordance: KWIC concordance (concordancier) over the segments.
+- crosstabs: crosstabs of partition variables with chi-square and McNemar tests.
 - similarity: similarity graph of co-occurring forms.
 - reinert: Reinert descending hierarchical classification (CHD).
 - report_html: HTML rendering helpers for the reports.
@@ -65,7 +68,26 @@ from .similarity import (
     halo_neighbors,
     draw_similarity_graph,
 )
-from .ca import correspondence_analysis, lexical_table_by_variable, plot_ca, ca_coordinate_rows
+from .ca import (
+    correspondence_analysis,
+    lexical_table_by_variable,
+    plot_ca,
+    ca_coordinate_rows,
+    indicator_matrix,
+    multiple_correspondence_analysis,
+    mca_modality_rows,
+    plot_mca,
+)
+from .concordance import find_matches, concordance, concordance_rows
+from .crosstabs import (
+    frequency_table,
+    frequency_table_rows,
+    contingency_table,
+    crosstab,
+    crosstab_rows,
+    chi2_test,
+    mcnemar_test,
+)
 from .reinert import (
     split_sentences,
     split_uci,
@@ -115,6 +137,20 @@ __all__ = [
     "lexical_table_by_variable",
     "plot_ca",
     "ca_coordinate_rows",
+    "indicator_matrix",
+    "multiple_correspondence_analysis",
+    "mca_modality_rows",
+    "plot_mca",
+    "find_matches",
+    "concordance",
+    "concordance_rows",
+    "frequency_table",
+    "frequency_table_rows",
+    "contingency_table",
+    "crosstab",
+    "crosstab_rows",
+    "chi2_test",
+    "mcnemar_test",
     "split_sentences",
     "split_uci",
     "build_uci_segments",

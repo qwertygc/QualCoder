@@ -2124,6 +2124,519 @@ Used in the forms x text segments table (default 3)</string>
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="tab_concordance">
+      <attribute name="title">
+       <string>Concordance</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_conc">
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_conc_params">
+         <item>
+          <widget class="QLabel" name="label_conc_query">
+           <property name="text">
+            <string>Search:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLineEdit" name="lineEdit_conc_query">
+           <property name="toolTip">
+            <string>Word or phrase to search (whole words), or a regular expression when the Regex option is checked</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_conc_context">
+           <property name="text">
+            <string>Context words:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QSpinBox" name="spinBox_conc_context">
+           <property name="toolTip">
+            <string>Number of words shown on each side of the match</string>
+           </property>
+           <property name="minimum">
+            <number>0</number>
+           </property>
+           <property name="maximum">
+            <number>50</number>
+           </property>
+           <property name="value">
+            <number>5</number>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="checkBox_conc_case">
+           <property name="toolTip">
+            <string>Match upper and lower case exactly (unchecked: case-insensitive)</string>
+           </property>
+           <property name="text">
+            <string>Case sensitive</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="checkBox_conc_regex">
+           <property name="toolTip">
+            <string>Interpret the search string as a Python regular expression</string>
+           </property>
+           <property name="text">
+            <string>Regex</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_conc_sort">
+           <property name="text">
+            <string>Sort:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox_conc_sort">
+           <property name="toolTip">
+            <string>Order of the concordance lines: corpus order, or KWIC-sorted by right context, left context or match</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_conc">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_conc_buttons">
+         <item>
+          <widget class="QPushButton" name="pushButton_conc_run">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Search the corpus and show the KWIC concordance.</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButton_conc_csv">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Export the concordance as CSV.</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_conc_info">
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_conc_buttons">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QTableWidget" name="tableWidget_conc">
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+         <column>
+          <property name="text">
+           <string>Document</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Case</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Left context</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Match</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Right context</string>
+          </property>
+         </column>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_crosstabs">
+      <attribute name="title">
+       <string>Crosstabs</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="verticalLayout_ct">
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_ct_params">
+         <item>
+          <widget class="QLabel" name="label_ct_row">
+           <property name="text">
+            <string>Row variable:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox_ct_row">
+           <property name="maximumSize">
+            <size>
+             <width>240</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Partition variable for the rows (code, case, document or attribute); with no column variable, a simple frequency table of this variable is shown</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_ct_col">
+           <property name="text">
+            <string>Column variable:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox_ct_col">
+           <property name="maximumSize">
+            <size>
+             <width>240</width>
+             <height>16777215</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Partition variable for the columns; leave on None for a frequency table of the row variable</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_ct_test">
+           <property name="text">
+            <string>Test:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox_ct_test">
+           <property name="toolTip">
+            <string>Chi-square test of independence of the crosstab; the McNemar test applies to a paired 2x2 table</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_ct">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_ct_buttons">
+         <item>
+          <widget class="QPushButton" name="pushButton_ct_run">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Compute the crosstab (or frequency table) of the selected variables.</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButton_ct_csv">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Export the crosstab as CSV.</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_ct_info">
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_ct_buttons">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QTableWidget" name="tableWidget_ct">
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_mca">
+      <attribute name="title">
+       <string>MCA</string>
+      </attribute>
+      <layout class="QHBoxLayout" name="horizontalLayout_mca">
+       <item>
+        <layout class="QVBoxLayout" name="verticalLayout_mca_left">
+         <item>
+          <widget class="QLabel" name="label_mca_vars">
+           <property name="text">
+            <string>Variables (check to include):</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QListWidget" name="listWidget_mca_vars">
+           <property name="toolTip">
+            <string>Categorical partition variables included in the multiple correspondence analysis</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="horizontalLayout_mca_params">
+           <item>
+            <widget class="QLabel" name="label_mca_min_count">
+             <property name="text">
+              <string>Minimum modality count:</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QSpinBox" name="spinBox_mca_min_count">
+             <property name="toolTip">
+              <string>Drop the modalities of a variable with fewer segments than this count</string>
+             </property>
+             <property name="minimum">
+              <number>1</number>
+             </property>
+             <property name="maximum">
+              <number>9999</number>
+             </property>
+             <property name="value">
+              <number>1</number>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <layout class="QHBoxLayout" name="horizontalLayout_mca_buttons">
+           <item>
+            <widget class="QPushButton" name="pushButton_mca_run">
+             <property name="minimumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Compute the multiple correspondence analysis (AFCM) of the checked variables.</string>
+             </property>
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="pushButton_mca_csv">
+             <property name="minimumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Export the modality coordinates as CSV.</string>
+             </property>
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="pushButton_mca_png">
+             <property name="minimumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>32</width>
+               <height>32</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Export the factor map as PNG.</string>
+             </property>
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QVBoxLayout" name="verticalLayout_mca_right">
+         <item>
+          <widget class="QLabel" name="label_mca_info">
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QTableWidget" name="tableWidget_mca">
+           <property name="editTriggers">
+            <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+           </property>
+           <column>
+            <property name="text">
+             <string>Axis</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Eigenvalue</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>%</string>
+            </property>
+           </column>
+           <column>
+            <property name="text">
+             <string>Cumulative %</string>
+            </property>
+           </column>
+          </widget>
+         </item>
+         <item>
+          <widget class="QWidget" name="widget_mca_plot" native="true">
+           <layout class="QVBoxLayout" name="verticalLayout_mca_plot"/>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
     </widget>
    </item>
   </layout>
