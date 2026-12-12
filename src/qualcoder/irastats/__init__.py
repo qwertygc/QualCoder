@@ -32,6 +32,8 @@ can be unit-tested without a GUI:
 - lexicon: sparse lexical table (forms x segments), active/supplementary forms.
 - descstats: descending (lexicometric) statistics.
 - specificites: chi-square specificities per partition variable.
+- keyness: characteristic forms (keyness) per modality or per Reinert class,
+  with chi2, log-likelihood ratio, frequency and docprop measures.
 - ca: correspondence analysis (CA) via SVD, and multiple correspondence
   analysis (MCA / AFCM) of the partition variables.
 - concordance: KWIC concordance (concordancier) over the segments.
@@ -79,6 +81,7 @@ from .ca import (
     plot_mca,
 )
 from .concordance import find_matches, concordance, concordance_rows
+from .keyness import MEASURES, lr_statistic, keyness, reinert_keyness, keyness_rows
 from .crosstabs import (
     frequency_table,
     frequency_table_rows,
@@ -144,6 +147,11 @@ __all__ = [
     "find_matches",
     "concordance",
     "concordance_rows",
+    "MEASURES",
+    "lr_statistic",
+    "keyness",
+    "reinert_keyness",
+    "keyness_rows",
     "frequency_table",
     "frequency_table_rows",
     "contingency_table",

@@ -37,6 +37,7 @@ from .irastats import (
     build_document_segments,
     build_lexical_table,
     build_segments,
+    build_uci_segments,
     concordance,
     concordance_rows,
     crosstab,
@@ -47,7 +48,9 @@ from .irastats import (
     frequency_table,
     frequency_table_rows,
     hapax_rows,
+    keyness_rows,
     mcnemar_test,
+    reinert_keyness,
     specificities,
     specificity_rows,
     variable_rows,
@@ -140,6 +143,7 @@ class DialogTextStats(QtWidgets.QDialog):
         self.ca_result = None
         self.ca_figure = None
         self.reinert_result = None
+        self.reinert_keyness_result = None
         self.bertopic_result = None
         self.bertopic_distribution = None
         self.similarity_graph = None
@@ -159,6 +163,7 @@ class DialogTextStats(QtWidgets.QDialog):
         self.concordance_params = None
         self.crosstab_params = None
         self.mca_params = None
+        self.reinert_keyness_params = None
         # background analysis workers, kept referenced while running
         self._workers = []
 
@@ -230,6 +235,8 @@ class DialogTextStats(QtWidgets.QDialog):
             "pushButton_ca_popout": "mdi6.open-in-new",
             "pushButton_reinert_dendro_popout": "mdi6.open-in-new",
             "pushButton_reinert_ca_popout": "mdi6.open-in-new",
+            "pushButton_reinert_keyness": "mdi6.play",
+            "pushButton_reinert_keyness_csv": "mdi6.file-export-outline",
             "pushButton_bertopic_chart_popout": "mdi6.open-in-new",
             "pushButton_bertopic_dist_popout": "mdi6.open-in-new",
             "pushButton_conc_run": "mdi6.play",
@@ -280,6 +287,10 @@ class DialogTextStats(QtWidgets.QDialog):
         self.comboBox_conc_sort.addItem(_("Right context (KWIC)"), "right")
         self.comboBox_conc_sort.addItem(_("Left context"), "left")
         self.comboBox_conc_sort.addItem(_("Match"), "match")
+        self.comboBox_reinert_measure.addItem("chi2", "chi2")
+        self.comboBox_reinert_measure.addItem(_("Log-likelihood ratio"), "lr")
+        self.comboBox_reinert_measure.addItem(_("Frequency"), "frequency")
+        self.comboBox_reinert_measure.addItem(_("Document proportion"), "docprop")
         self._fill_mca_vars()
         # sane default for the similarity graph: with minimum frequency 1, large
         # corpora build millions of edges (several GB of memory)
@@ -326,6 +337,8 @@ class DialogTextStats(QtWidgets.QDialog):
         self.pushButton_mca_run.clicked.connect(self.run_mca)
         self.pushButton_mca_csv.clicked.connect(self.export_mca_csv)
         self.pushButton_mca_png.clicked.connect(self.export_mca_png)
+        self.pushButton_reinert_keyness.clicked.connect(self.run_reinert_keyness)
+        self.pushButton_reinert_keyness_csv.clicked.connect(self.export_reinert_keyness_csv)
         self.pushButton_info.clicked.connect(self.analysis_information)
         self.pushButton_info_2.clicked.connect(self.analysis_information)
         self.pushButton_info_3.clicked.connect(self.analysis_information)
@@ -1362,6 +1375,80 @@ class DialogTextStats(QtWidgets.QDialog):
         figure = plot_ca(self.reinert_result["ca"], axes=(0, 1))
         self._reinert_ca_figure = figure
         self._embed_figure("widget_reinert_ca_plot", figure, "_reinert_ca_canvas")
+
+    def _reinert_keyness_params(self) -> dict:
+        """ Current screen options of the keyness of the Reinert classes. """
+
+        return {"measure": self.comboBox_reinert_measure.currentData() or "chi2",
+                "n_terms": self.spinBox_reinert_nterms.value(),
+                "show_negative": self.checkBox_reinert_negative.isChecked(),
+                "reinert": self.reinert_params}
+
+    def _reinert_keyness_stale(self) -> bool:
+        return self.reinert_keyness_result is None \
+            or self.reinert_keyness_params != self._reinert_keyness_params()
+
+    def run_reinert_keyness(self):
+        """ Keyness (characteristic forms) of each Reinert class, as in
+        rainette_stats: chi2, log-likelihood ratio, frequency or docprop measure
+        per class, computed on the forms x UCI table of the last Reinert run. """
+
+        if self.reinert_result is None or not self.segments:
+            Message(self.app, _("No classification"), _("Run the Reinert classification first")).exec()
+            return
+        params = self._reinert_keyness_params()
+        rp = self.reinert_params
+        try:
+            uci_segments = build_uci_segments(self.segments, size=rp["size"], language=rp["language"])
+            uci_table = build_lexical_table(uci_segments, language=rp["language"],
+                                            min_freq=rp["min_freq"], stem=rp.get("stem", False))
+        except Exception as err:
+            logger.error(err)
+            Message(self.app, _("Error"), str(err), "warning").exec()
+            return
+        result = self._run_with_progress(
+            _("Class keyness"),
+            _("Computing the keyness of the classes..."),
+            lambda cancel_check: reinert_keyness(
+                uci_table, self.reinert_result, measure=params["measure"],
+                n_terms=params["n_terms"], show_negative=params["show_negative"],
+                cancel_check=cancel_check))
+        if result is None:
+            return
+        self.reinert_keyness_result = result
+        self.reinert_keyness_params = params
+        rows = keyness_rows(result)
+        self.tableWidget_reinert_keyness.setRowCount(len(rows))
+        self.tableWidget_reinert_keyness.setColumnCount(6)
+        for row, values in enumerate(rows):
+            for col, value in enumerate(values):
+                cell = QtWidgets.QTableWidgetItem(str(value))
+                cell.setFlags(cell.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+                if col == 4 and values[4] in (1, -1):
+                    cell.setForeground(QtGui.QBrush(QtGui.QColor("#0a7d00" if values[4] == 1 else "#b00000")))
+                self.tableWidget_reinert_keyness.setItem(row, col, cell)
+        self._fit_table(self.tableWidget_reinert_keyness, max_col_width=200)
+        n_rows = sum(len(g["rows"]) for g in result["groups"])
+        msg = _("Class keyness: ") + f"{result['measure']} | {len(result['groups'])} " + _("classes") \
+            + f" | {n_rows} " + _("rows")
+        self.parent_textEdit.append(msg)
+
+    def export_reinert_keyness_csv(self):
+        if self._reinert_keyness_stale():
+            self.run_reinert_keyness()
+        if self.reinert_keyness_result is None:
+            return
+        e = ExportDirectoryPathDialog(self.app, "reinert_class_keyness.csv")
+        filepath = e.filepath
+        if filepath is None:
+            return
+        with open(filepath, "w", encoding="utf-8-sig", newline="") as file_:
+            writer = csv.writer(file_)
+            writer.writerow([_("Class"), _("Form"), _("Frequency"), _("Value"), _("Sign"), "p"])
+            writer.writerows(keyness_rows(self.reinert_keyness_result))
+        msg = _("Class keyness CSV exported to: ") + filepath
+        Message(self.app, _("CSV export"), msg).exec()
+        self.parent_textEdit.append(msg)
 
     def _bertopic_params(self) -> dict:
         """ Current screen options of the Topics analysis. """

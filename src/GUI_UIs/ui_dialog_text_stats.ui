@@ -1592,6 +1592,117 @@ Used in the forms x text segments table (default 3)</string>
         </layout>
        </item>
        <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_reinert_keyness">
+         <item>
+          <widget class="QLabel" name="label_reinert_measure">
+           <property name="text">
+            <string>Keyness measure:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="comboBox_reinert_measure">
+           <property name="toolTip">
+            <string>Keyness measure of each class profile: chi-square, log-likelihood ratio, raw frequency, or difference of document proportions</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="label_reinert_nterms">
+           <property name="text">
+            <string>Terms per class:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QSpinBox" name="spinBox_reinert_nterms">
+           <property name="toolTip">
+            <string>Number of most characteristic forms shown per class</string>
+           </property>
+           <property name="minimum">
+            <number>1</number>
+           </property>
+           <property name="maximum">
+            <number>500</number>
+           </property>
+           <property name="value">
+            <number>15</number>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="checkBox_reinert_negative">
+           <property name="toolTip">
+            <string>Also show the under-represented (negative) forms of each class</string>
+           </property>
+           <property name="text">
+            <string>Show negative</string>
+           </property>
+           <property name="checked">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButton_reinert_keyness">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Keyness of the forms of each Reinert class (as rainette_stats).</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="pushButton_reinert_keyness_csv">
+           <property name="minimumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>32</width>
+             <height>32</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Export the class keyness table as CSV.</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_reinert_keyness">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
         <widget class="QLabel" name="label_reinert_help">
          <property name="maximumSize">
           <size>
@@ -1732,6 +1843,46 @@ Used in the forms x text segments table (default 3)</string>
          <widget class="QWidget" name="widget_reinert_ca_plot" native="true">
           <layout class="QVBoxLayout" name="verticalLayout_reinert_ca_plot"/>
          </widget>
+        </widget>
+       </item>
+       <item>
+        <widget class="QTableWidget" name="tableWidget_reinert_keyness">
+         <property name="toolTip">
+          <string>Keyness of the forms of each class (positive = over-represented, negative = under-represented)</string>
+         </property>
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+         <column>
+          <property name="text">
+           <string>Class</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Form</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Frequency</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Value</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>Sign</string>
+          </property>
+         </column>
+         <column>
+          <property name="text">
+           <string>p</string>
+          </property>
+         </column>
         </widget>
        </item>
       </layout>
