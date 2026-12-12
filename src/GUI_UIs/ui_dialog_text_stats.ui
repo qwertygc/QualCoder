@@ -1002,6 +1002,13 @@ Whole documents if all codes are selected, otherwise the coded texts of the sele
        <string>Graphs</string>
       </attribute>
       <layout class="QVBoxLayout" name="verticalLayout_graphs">
+       <item>
+        <widget class="QTabWidget" name="tabWidget_graphs">
+         <widget class="QWidget" name="tab_graphs_page">
+          <attribute name="title">
+           <string>Graphs</string>
+          </attribute>
+          <layout class="QVBoxLayout" name="verticalLayout_graphs_page">
           <item>
            <widget class="QSplitter" name="splitter_graphs">
             <property name="orientation">
@@ -1662,167 +1669,174 @@ Whole documents if all codes are selected, otherwise the coded texts of the sele
             </widget>
            </widget>
           </item>
-       <item>
-               <layout class="QHBoxLayout" name="horizontalLayout_mca">
-                <item>
-                 <layout class="QVBoxLayout" name="verticalLayout_mca_left">
-                  <item>
-                   <widget class="QLabel" name="label_mca_vars">
-                    <property name="text">
-                     <string>Variables (check to include):</string>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
-                   <widget class="QListWidget" name="listWidget_mca_vars">
-                    <property name="toolTip">
-                     <string>Categorical partition variables included in the multiple correspondence analysis</string>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
-                   <layout class="QHBoxLayout" name="horizontalLayout_mca_params">
-                    <item>
-                     <widget class="QLabel" name="label_mca_min_count">
-                      <property name="text">
-                       <string>Minimum modality count:</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item>
-                     <widget class="QSpinBox" name="spinBox_mca_min_count">
-                      <property name="toolTip">
-                       <string>Drop the modalities of a variable with fewer segments than this count</string>
-                      </property>
-                      <property name="minimum">
-                       <number>1</number>
-                      </property>
-                      <property name="maximum">
-                       <number>9999</number>
-                      </property>
-                      <property name="value">
-                       <number>1</number>
-                      </property>
-                     </widget>
-                    </item>
-                   </layout>
-                  </item>
-                  <item>
-                   <layout class="QHBoxLayout" name="horizontalLayout_mca_buttons">
-                    <item>
-                     <widget class="QPushButton" name="pushButton_mca_run">
-                      <property name="minimumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="maximumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="toolTip">
-                       <string>Compute the multiple correspondence analysis (AFCM) of the checked variables.</string>
-                      </property>
-                      <property name="text">
-                       <string/>
-                      </property>
-                     </widget>
-                    </item>
-                    <item>
-                     <widget class="QPushButton" name="pushButton_mca_csv">
-                      <property name="minimumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="maximumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="toolTip">
-                       <string>Export the modality coordinates as CSV.</string>
-                      </property>
-                      <property name="text">
-                       <string/>
-                      </property>
-                     </widget>
-                    </item>
-                    <item>
-                     <widget class="QPushButton" name="pushButton_mca_png">
-                      <property name="minimumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="maximumSize">
-                       <size>
-                        <width>32</width>
-                        <height>32</height>
-                       </size>
-                      </property>
-                      <property name="toolTip">
-                       <string>Export the factor map as PNG.</string>
-                      </property>
-                      <property name="text">
-                       <string/>
-                      </property>
-                     </widget>
-                    </item>
-                   </layout>
-                  </item>
-                 </layout>
-                </item>
-                <item>
-                 <layout class="QVBoxLayout" name="verticalLayout_mca_right">
-                  <item>
-                   <widget class="QLabel" name="label_mca_info">
-                    <property name="text">
-                     <string/>
-                    </property>
-                   </widget>
-                  </item>
-                  <item>
-                   <widget class="QTableWidget" name="tableWidget_mca">
-                    <property name="editTriggers">
-                     <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-                    </property>
-                    <column>
-                     <property name="text">
-                      <string>Axis</string>
-                     </property>
-                    </column>
-                    <column>
-                     <property name="text">
-                      <string>Eigenvalue</string>
-                     </property>
-                    </column>
-                    <column>
-                     <property name="text">
-                      <string>%</string>
-                     </property>
-                    </column>
-                    <column>
-                     <property name="text">
-                      <string>Cumulative %</string>
-                     </property>
-                    </column>
-                   </widget>
-                  </item>
-                  <item>
-                   <widget class="QWidget" name="widget_mca_plot" native="true">
-                    <layout class="QVBoxLayout" name="verticalLayout_mca_plot"/>
-                   </widget>
-                  </item>
-                 </layout>
-                </item>
-               </layout>
+          </layout>
+         </widget>
+       <widget class="QWidget" name="tab_mca">
+        <attribute name="title">
+         <string>MCA</string>
+        </attribute>
+        <layout class="QHBoxLayout" name="horizontalLayout_mca">
+         <item>
+          <layout class="QVBoxLayout" name="verticalLayout_mca_left">
+           <item>
+            <widget class="QLabel" name="label_mca_vars">
+             <property name="text">
+              <string>Variables (check to include):</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QListWidget" name="listWidget_mca_vars">
+             <property name="toolTip">
+              <string>Categorical partition variables included in the multiple correspondence analysis</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="horizontalLayout_mca_params">
+             <item>
+              <widget class="QLabel" name="label_mca_min_count">
+               <property name="text">
+                <string>Minimum modality count:</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QSpinBox" name="spinBox_mca_min_count">
+               <property name="toolTip">
+                <string>Drop the modalities of a variable with fewer segments than this count</string>
+               </property>
+               <property name="minimum">
+                <number>1</number>
+               </property>
+               <property name="maximum">
+                <number>9999</number>
+               </property>
+               <property name="value">
+                <number>1</number>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="horizontalLayout_mca_buttons">
+             <item>
+              <widget class="QPushButton" name="pushButton_mca_run">
+               <property name="minimumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="toolTip">
+                <string>Compute the multiple correspondence analysis (AFCM) of the checked variables.</string>
+               </property>
+               <property name="text">
+                <string/>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="pushButton_mca_csv">
+               <property name="minimumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="toolTip">
+                <string>Export the modality coordinates as CSV.</string>
+               </property>
+               <property name="text">
+                <string/>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="pushButton_mca_png">
+               <property name="minimumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="maximumSize">
+                <size>
+                 <width>32</width>
+                 <height>32</height>
+                </size>
+               </property>
+               <property name="toolTip">
+                <string>Export the factor map as PNG.</string>
+               </property>
+               <property name="text">
+                <string/>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+          </layout>
+         </item>
+         <item>
+          <layout class="QVBoxLayout" name="verticalLayout_mca_right">
+           <item>
+            <widget class="QLabel" name="label_mca_info">
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="tableWidget_mca">
+             <property name="editTriggers">
+              <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+             </property>
+             <column>
+              <property name="text">
+               <string>Axis</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Eigenvalue</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>%</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Cumulative %</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+           <item>
+            <widget class="QWidget" name="widget_mca_plot" native="true">
+             <layout class="QVBoxLayout" name="verticalLayout_mca_plot"/>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
+       </widget>
+        </widget>
        </item>
       </layout>
      </widget>
