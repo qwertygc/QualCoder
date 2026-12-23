@@ -63,7 +63,12 @@ def get_all_languages() -> List[str]:
 
 def filter_languages(lang: Optional[str], all_langs: List[str]) -> List[str]:
     """Return filtered list of languages based on `lang` argument."""
-    return [lang] if lang and lang in all_langs else all_langs
+    if lang is None:
+        return all_langs
+    if lang not in all_langs:
+        print(f"Error: unknown language '{lang}'.")
+        return []
+    return [lang]
 
 def find_files(directory: str, extensions: Tuple[str, ...], lang: Optional[str] = None) -> List[str]:
     """Find files with given extensions in directory, optionally filtered by language."""
@@ -99,14 +104,14 @@ def find_executable(name: str, fallback_paths: Tuple[str, ...] = ()) -> str:
 
 
 # --- Translation Placeholder Updates ---
-def extract_pot_file(directory: str, pot_filename: str) -> None:
+def extract_pot_file(directory: str, pot_filename: str) -> bool:
     """Extract strings from .py files into a .pot file using xgettext."""
     py_files = find_files(directory, (".py",))
     if not py_files:
         print("No Python files found to extract translatable strings from.")
-        return
+        return False
     xgettext_bin = find_executable("xgettext", ("/usr/local/bin/xgettext", "/opt/homebrew/bin/xgettext"))
-    run_subprocess(
+    success = run_subprocess(
         [
             xgettext_bin,
             "--language=Python",
@@ -117,13 +122,18 @@ def extract_pot_file(directory: str, pot_filename: str) -> None:
         ]
         + py_files
     )
-    print(f"Extracted POT file: {pot_filename}")
+    if success:
+        print(f"Extracted POT file: {pot_filename}")
+    return success
 
-def update_po_files(directory: str, pot_filename: str, lang: Optional[str] = None) -> None:
+def update_po_files(directory: str, pot_filename: str, lang: Optional[str] = None) -> bool:
     """Update .po files using msgmerge with the given .pot file."""
+    success = True
     for po_file in find_files(directory, (".po",), lang):
-        run_subprocess(["msgmerge", "--update", po_file, pot_filename])
-        print(f"Updated PO file: {po_file}")
+        if run_subprocess(["msgmerge", "--update", po_file, pot_filename]):
+            print(f"Updated PO file: {po_file}")
+        else:
+            success = False
 
         # Remove backup files created by msgmerge
         backup_file = po_file + "~"
@@ -132,6 +142,7 @@ def update_po_files(directory: str, pot_filename: str, lang: Optional[str] = Non
                 os.remove(backup_file)
             except FileNotFoundError:
                 pass
+    return success
 
 def delete_obsolete_ts(file_ts: str) -> None:
     """Remove obsolete and vanished entries from a `.ts` file."""
@@ -208,42 +219,68 @@ def update_qt_ts_files(lang: Optional[str] = None) -> None:
                 delete_obsolete_ts(ts_path)
                 print(f"Cleaned inactive entries in {ts_file}")
 
-def update_translation_placeholders(language: Optional[str] = None) -> None:
+def update_translation_placeholders(language: Optional[str] = None) -> bool:
     """Update .pot, .po, and .ts files for all or a specific language."""
     pot_filename = os.path.join(PROJECT_ROOT, "src", "qualcoder", "qualcoder.pot")
-    extract_pot_file(os.path.join(PROJECT_ROOT, "src", "qualcoder"), pot_filename)
-    update_po_files(I18N_DIR, pot_filename, language)
-    update_po_files(OTHER_LANGS_DIR, pot_filename, language)
+    if not extract_pot_file(os.path.join(PROJECT_ROOT, "src", "qualcoder"), pot_filename):
+        print("POT extraction failed; skipping PO/TS update.")
+        return False
+    success = update_po_files(I18N_DIR, pot_filename, language)
+    success = update_po_files(OTHER_LANGS_DIR, pot_filename, language) and success
     update_qt_ts_files(language)
+    return success
 
 # --- New Language Placeholders ---
-def create_new_language_placeholders(language: str) -> None:
+def create_new_language_placeholders(language: str) -> bool:
     """Create empty .po and .ts files for a new language in other_languages."""
     print(f"Creating placeholder files for language: {language}")
     os.makedirs(OTHER_LANGS_DIR, exist_ok=True)
 
     new_po_file = os.path.join(OTHER_LANGS_DIR, f"{language}.po")
+    new_ts_file = os.path.join(OTHER_LANGS_DIR, f"{language}.ts")
+    for existing_file in (new_po_file, new_ts_file):
+        if os.path.exists(existing_file):
+            print(f"Error: {existing_file} already exists; refusing to overwrite it.")
+            return False
+
     with open(new_po_file, "w", encoding="utf-8") as f:
-        f.write('msgid ""\nmsgstr ""\n')
+        f.write(
+            'msgid ""\n'
+            'msgstr ""\n'
+            '"Content-Type: text/plain; charset=UTF-8\\n"\n'
+            '"Content-Transfer-Encoding: 8bit\\n"\n'
+        )
     print(f"Created .po file: {new_po_file}")
 
     # Create the .ts file with pylupdate6
-    new_ts_file = os.path.join(OTHER_LANGS_DIR, f"{language}.ts")
     if not os.path.exists(GUI_UI_DIR):
         print(f"Error: {GUI_UI_DIR} does not exist.")
-        return
+        return False
 
     if not run_pylupdate6([new_ts_file]):
-        return
+        return False
     print(f"Created/updated .ts file: {new_ts_file}")
 
-    update_translation_placeholders(language)
+    if not update_translation_placeholders(language):
+        return False
     print("New placeholder files created.")
+    return True
 
 # --- Compilation ---
+def confirm_action(prompt: str) -> bool:
+    """Ask for confirmation; return False when input is unavailable."""
+    try:
+        answer = input(prompt)
+    except EOFError:
+        print("\nNo input available; skipping.")
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
 def recompile_translation(language: Optional[str] = None) -> None:
     """Compile .po to .mo and .ts to .qm files."""
     languages = filter_languages(language, get_all_languages())
+    if language and not languages:
+        return
 
     # GETTEXT: .po -> .mo
     for lang in languages:
@@ -254,8 +291,7 @@ def recompile_translation(language: Optional[str] = None) -> None:
                 if not os.path.exists(mo_file) or (
                     os.path.getmtime(po_file) > os.path.getmtime(mo_file)
                 ):
-                    answer = input(f'Do you want to create/update "{mo_file}"? (y/n)')
-                    if answer == "y":
+                    if confirm_action(f'Do you want to create/update "{mo_file}"? (y/n)'):
                         polib.pofile(po_file).save_as_mofile(mo_file)
                         print(f"{mo_file} has been updated.")
                     else:
@@ -271,8 +307,7 @@ def recompile_translation(language: Optional[str] = None) -> None:
                 if not os.path.exists(qm_file) or (
                     os.path.getmtime(ts_file) > os.path.getmtime(qm_file)
                 ):
-                    answer = input(f'Do you want to create/update "{qm_file}"? (y/n)')
-                    if answer == "y":
+                    if confirm_action(f'Do you want to create/update "{qm_file}"? (y/n)'):
                         run_subprocess([lrelease_bin, ts_file, "-qm", qm_file])
                         print(f"{qm_file} has been updated.")
                     else:
@@ -359,6 +394,9 @@ def analyze_translation_status(language: Optional[str] = None) -> str:
     # Filter by language
     if language and language in all_languages:
         all_languages = {language: all_languages[language]}
+    elif language:
+        print(f"Error: unknown language '{language}'.")
+        return ""
 
     # Generate report
     markdown_lines = [
@@ -442,6 +480,8 @@ def check_translations(language: Optional[str] = None) -> str:
     print("\n--- Starting translation check ---")
     issues = []
     languages_to_check = filter_languages(language, get_all_languages())
+    if language and not languages_to_check:
+        return ""
 
     # Check .po files
     for directory in [I18N_DIR, OTHER_LANGS_DIR]:
@@ -456,8 +496,6 @@ def check_translations(language: Optional[str] = None) -> str:
                 for entry in po:
                     if not entry.translated():
                         issues.append(f"[PO] {lang}: Untranslated entry -> '{entry.msgid}'")
-                    if entry.msgstr == "":
-                        issues.append(f"[PO] {lang}: Empty translation for -> '{entry.msgid}'")
                     if "fuzzy" in entry.flags:
                         issues.append(f"[PO] {lang}: Fuzzy entry -> '{entry.msgid}'")
             except Exception as e:
@@ -555,24 +593,40 @@ def print_usage() -> None:
     print("  python script.py --update --lang fr")
     print("  python script.py --check --lang ro")
 
-def main() -> None:
+def main() -> int:
     if len(sys.argv) < 2:
         print_usage()
-        return
+        return 0
 
     lang = None
     if "--lang" in sys.argv:
         lang_index = sys.argv.index("--lang") + 1
-        if lang_index < len(sys.argv):
-            lang = sys.argv[lang_index]
+        if lang_index >= len(sys.argv) or sys.argv[lang_index].startswith("--"):
+            print("Error: --lang requires a language code (e.g., 'fr', 'es').")
+            return 2
+        lang = sys.argv[lang_index]
+
+    known_options = {"--create", "--update", "--compile", "--status", "--zip", "--check", "--lang"}
+    unknown_options = [
+        arg for arg in sys.argv[1:]
+        if arg.startswith("--") and arg not in known_options
+    ]
+    if unknown_options:
+        print(f"Error: unknown option(s): {', '.join(unknown_options)}")
+        print_usage()
+        return 2
+
+    if lang is not None and "--create" not in sys.argv and lang not in get_all_languages():
+        print(f"Error: unknown language '{lang}'.")
+        return 2
 
     if "--create" in sys.argv:
         if lang:
-            create_new_language_placeholders(lang)
-        else:
-            print("Error: --create requires --lang LANG")
+            return 0 if create_new_language_placeholders(lang) else 1
+        print("Error: --create requires --lang LANG")
+        return 2
     elif "--update" in sys.argv:
-        update_translation_placeholders(lang)
+        return 0 if update_translation_placeholders(lang) else 1
     elif "--compile" in sys.argv:
         recompile_translation(lang)
         zip_language_files(lang)  # Auto-zip after compile
@@ -584,6 +638,8 @@ def main() -> None:
         check_translations(lang)
     else:
         print_usage()
+        return 2
+    return 0
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
