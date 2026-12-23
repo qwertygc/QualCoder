@@ -121,15 +121,21 @@ class TestLanguageFiltering(TestCase):
 
     def test_main_rejects_lang_followed_by_option(self):
         with patch.object(sys, "argv", ["rebuild_lang.py", "--lang", "--update"]):
-            self.assertEqual(rebuild_lang.main(), 2)
+            with self.assertRaises(SystemExit) as ctx:
+                rebuild_lang.main()
+            self.assertEqual(ctx.exception.code, 2)
 
     def test_main_rejects_unknown_option(self):
         with patch.object(sys, "argv", ["rebuild_lang.py", "--updte"]):
-            self.assertEqual(rebuild_lang.main(), 2)
+            with self.assertRaises(SystemExit) as ctx:
+                rebuild_lang.main()
+            self.assertEqual(ctx.exception.code, 2)
 
     def test_main_create_requires_lang(self):
         with patch.object(sys, "argv", ["rebuild_lang.py", "--create"]):
-            self.assertEqual(rebuild_lang.main(), 2)
+            with self.assertRaises(SystemExit) as ctx:
+                rebuild_lang.main()
+            self.assertEqual(ctx.exception.code, 2)
 
     def test_main_rejects_unknown_language(self):
         with (
@@ -238,6 +244,13 @@ class TestCheckTranslations(TestCase):
             ):
                 self.assertEqual(rebuild_lang.check_translations("xx"), "")
             self.assertFalse((root / "TRANSLATION_CHECK_REPORT.txt").exists())
+
+
+class TestProgressBar(TestCase):
+    def test_progress_bar_uses_ascii_characters(self):
+        self.assertEqual(rebuild_lang.generate_progress_bar(50.0, 30.0), "[#####---  ]")
+        self.assertEqual(rebuild_lang.generate_progress_bar(100.0, 0.0), "[##########]")
+        self.assertEqual(rebuild_lang.generate_progress_bar(0.0, 0.0), "[          ]")
 
 
 class TestConfirmAction(TestCase):
