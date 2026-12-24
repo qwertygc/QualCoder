@@ -32,7 +32,9 @@ https://qualcoder.org/
 
 import argparse
 import os
+import re
 import shutil
+import string
 import subprocess
 import sys
 import zipfile
@@ -475,6 +477,50 @@ def analyze_translation_status(language: Optional[str] = None) -> str:
     return str(output_path)
 
 # --- Translation Checks ---
+def _brace_fields(text: str) -> Optional[set]:
+    """Return the str.format() fields used in text, or None if text is not a valid template.
+
+    Automatic fields are numbered, so "{} of {}" and "{0} of {1}" are equivalent.
+    """
+    fields = set()
+    auto_index = 0
+    try:
+        for _, name, _, _ in string.Formatter().parse(text):
+            if name is None:
+                continue
+            if name == "":
+                name = str(auto_index)
+                auto_index += 1
+            fields.add(name)
+    except ValueError:
+        return None
+    return fields
+
+def find_placeholder_problem(msgid: str, msgstr: str, flags: Tuple[str, ...] = ()) -> str:
+    """Describe how the placeholders of a translation differ from its source, or return "".
+
+    A lost or renamed placeholder hides information or raises an error at runtime.
+    """
+    source_fields = _brace_fields(msgid)
+    # Text with other braces, such as JSON examples, is not a format template.
+    if source_fields and all(name.isidentifier() or name.isdigit() for name in source_fields):
+        translated_fields = _brace_fields(msgstr)
+        if translated_fields is None:
+            return "invalid braces"
+        if translated_fields != source_fields:
+            return f"expected {sorted(source_fields)}, found {sorted(translated_fields)}"
+
+    if "python-format" in flags:
+        pattern = r"%(?:\(\w+\))?[-+ #0]*\d*(?:\.\d+)?[a-zA-Z%]"
+        source_specs = [spec for spec in re.findall(pattern, msgid) if spec != "%%"]
+        translated_specs = [spec for spec in re.findall(pattern, msgstr) if spec != "%%"]
+        if any("(" in spec for spec in source_specs):
+            source_specs, translated_specs = sorted(set(source_specs)), sorted(set(translated_specs))
+        if translated_specs != source_specs:
+            return f"expected {source_specs}, found {translated_specs}"
+    return ""
+
+
 def check_translations(language: Optional[str] = None) -> str:
     """Check .po and .ts files for errors and generate a report."""
     print("\n--- Starting translation check ---")
@@ -498,6 +544,10 @@ def check_translations(language: Optional[str] = None) -> str:
                         issues.append(f"[PO] {lang}: Untranslated entry -> '{entry.msgid}'")
                     if "fuzzy" in entry.flags:
                         issues.append(f"[PO] {lang}: Fuzzy entry -> '{entry.msgid}'")
+                    if entry.msgstr and not entry.obsolete:
+                        problem = find_placeholder_problem(entry.msgid, entry.msgstr, tuple(entry.flags))
+                        if problem:
+                            issues.append(f"[PO] {lang}: Placeholder mismatch ({problem}) -> '{entry.msgid}'")
             except Exception as e:
                 issues.append(f"[PO] {lang}: Error reading file -> {str(e)}")
 

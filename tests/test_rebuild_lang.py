@@ -110,3 +110,50 @@ class TestQtTranslationUpdate(TestCase):
                 ]
             )
 
+
+class TestPlaceholderCheck(TestCase):
+    """Tests for detecting translations that lost or damaged their placeholders."""
+
+    def test_equivalent_placeholders_are_accepted(self):
+        for msgid, msgstr, flags in (
+            ("Undo {count} changes", "Annuler {count} modifications", ()),
+            ("{} of {} files", "{0} di {1} file", ()),
+            ("Code {code} in {doc}", "{doc} : code {code}", ()),
+            ("Average: {value:.1f}", "Moyenne : {value:.1f}", ()),
+            ("About %s seconds", "Environ %s secondes", ("python-format",)),
+            ('Return {"name": "x"} as JSON', "Retourner du JSON", ()),
+            ("100% done", "Fini", ()),
+        ):
+            with self.subTest(msgid=msgid):
+                self.assertEqual("", rebuild_lang.find_placeholder_problem(msgid, msgstr, flags))
+
+    def test_damaged_placeholders_are_reported(self):
+        for msgid, msgstr, flags in (
+            ("Undo {count} changes", "Annuler les modifications", ()),
+            ("First {limit} characters", "{limo} karakteroj", ()),
+            ("Creating {name}", "Kreante {", ()),
+            ("{} of {} files", "{} file", ()),
+            ("About %s seconds", "Environ secondes", ("python-format",)),
+        ):
+            with self.subTest(msgid=msgid):
+                self.assertNotEqual("", rebuild_lang.find_placeholder_problem(msgid, msgstr, flags))
+
+    def test_check_translations_reports_placeholder_mismatch(self):
+        with TemporaryDirectory() as temp_dir:
+            po_path = Path(temp_dir) / "xx.po"
+            po_path.write_text(
+                'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+                'msgid "Good {name}"\nmsgstr "Bon {name}"\n\n'
+                'msgid "Bad {name}"\nmsgstr "Mauvais {nom}"\n',
+                encoding="utf-8",
+            )
+            with (
+                patch.object(rebuild_lang, "I18N_DIR", temp_dir),
+                patch.object(rebuild_lang, "OTHER_LANGS_DIR", str(Path(temp_dir) / "none")),
+                patch.object(rebuild_lang, "PROJECT_ROOT", temp_dir),
+            ):
+                report = Path(rebuild_lang.check_translations()).read_text(encoding="utf-8")
+        self.assertIn("Placeholder mismatch", report)
+        self.assertIn("Bad {name}", report)
+        self.assertNotIn("Good {name}", report)
+
