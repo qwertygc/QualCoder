@@ -161,7 +161,7 @@ class DialogCodeText(QtWidgets.QWidget):
         except (KeyError, AttributeError):
             saved_style = None
 
-        if saved_style in ('marker', 'marker light', 'underline'):
+        if saved_style in ('marker', 'marker light', 'marker light underline', 'underline'):
             self.highlight_style = saved_style
         else:
             self.highlight_style = 'marker'
@@ -887,11 +887,13 @@ class DialogCodeText(QtWidgets.QWidget):
         style_menu = menu.addMenu(_("Highlight style"))
         action_style_marker = style_menu.addAction(_("Marker"))
         action_style_marker_light = style_menu.addAction(_("Marker light"))
+        action_style_marker_light_underline = style_menu.addAction(_("Marker light underline"))
         action_style_underline = style_menu.addAction(_("Underline"))
         style_group = QtGui.QActionGroup(style_menu)
         style_group.setExclusive(True)
         for style_action, style in ((action_style_marker, 'marker'),
                                     (action_style_marker_light, 'marker light'),
+                                    (action_style_marker_light_underline, 'marker light underline'),
                                     (action_style_underline, 'underline')):
             style_action.setCheckable(True)
             style_group.addAction(style_action)
@@ -916,6 +918,9 @@ class DialogCodeText(QtWidgets.QWidget):
             return
         if action == action_style_marker_light:
             self._set_highlight_style('marker light')
+            return
+        if action == action_style_marker_light_underline:
+            self._set_highlight_style('marker light underline')
             return
         if action == action_style_underline:
             self._set_highlight_style('underline')
@@ -1311,9 +1316,9 @@ class DialogCodeText(QtWidgets.QWidget):
             self.coding_margin.update()
 
     def _set_highlight_style(self, style):  # <- L
-        """ Switch in-text highlight style between 'marker' and 'underline'. """
+        """ Switch in-text highlight style between 'marker', 'marker light', 'marker light underline' and 'underline'. """
 
-        if style not in ('marker', 'marker light', 'underline'):
+        if style not in ('marker', 'marker light', 'marker light underline', 'underline'):
             return
         if style == self.highlight_style:
             return
@@ -1333,7 +1338,7 @@ class DialogCodeText(QtWidgets.QWidget):
 
         if style is None:
             style = self.app.settings.get('codetext_highlight_style', 'marker')
-        if style not in ('marker', 'marker light', 'underline'):
+        if style not in ('marker', 'marker light', 'marker light underline', 'underline'):
             style = 'marker'
         self._set_highlight_style(style)
 
@@ -3374,6 +3379,11 @@ class DialogCodeText(QtWidgets.QWidget):
         if self.highlight_style == 'marker light':
             brush = QBrush(QColor(color.replace("#", "#40")))
             fmt.setBackground(brush)
+        if self.highlight_style == 'marker light underline':
+            brush = QBrush(QColor(color.replace("#", "#40")))
+            fmt.setBackground(brush)
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
         if self.highlight_style == 'marker':
             brush = QBrush(QColor(color))
             fmt.setBackground(brush)
@@ -5163,6 +5173,11 @@ class DialogCodeText(QtWidgets.QWidget):
         if self.highlight_style == 'marker light':
             brush = QBrush(QColor(color.replace("#", "#40")))
             fmt.setBackground(brush)
+        if self.highlight_style == 'marker light underline':
+            brush = QBrush(QColor(color.replace("#", "#40")))
+            fmt.setBackground(brush)
+            fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
+            fmt.setUnderlineColor(self._code_label_contrast_color(color))
 
         if item.get('memo', '') != "":
             fmt.setFontItalic(True)
@@ -5284,6 +5299,11 @@ class DialogCodeText(QtWidgets.QWidget):
             if self.highlight_style == "marker light":
                 brush = QBrush(QColor(color.replace("#", "#40")))
                 fmt.setBackground(brush)
+            if self.highlight_style == "marker light underline":
+                brush = QBrush(QColor(color.replace("#", "#40")))
+                fmt.setBackground(brush)
+                fmt.setUnderlineStyle(QtGui.QTextCharFormat.UnderlineStyle.DashUnderline)
+                fmt.setUnderlineColor(self._code_label_contrast_color(color))
             # Foreground depends on the defined need_white_text color in color_selector
             if self.highlight_style == "marker":
                 brush = QBrush(QColor(color))
@@ -5333,8 +5353,10 @@ class DialogCodeText(QtWidgets.QWidget):
 
         if self.important or self.linked_only:
             return
-        # skip in 'underline' mode to preserve per-code dashed coloured <- L
+        # skip in 'underline' mode to preserve per-code dashed coloured
         # underlines (a flat mono-coloured underline would hide the code colour).
+        # 'marker light underline' keeps the overlap underline: the solid
+        # monochrome underline retains its special meaning of overlapping codings.
         if getattr(self, 'highlight_style', 'marker') == 'underline':
             return
         overlaps = []
