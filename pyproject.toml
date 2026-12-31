@@ -78,8 +78,6 @@ dependencies = [
     "six",
     "striprtf",
     "torch",
-    "torchaudio",
-    "torchvision",
     "transformers>=5.10.0",
     "uvicorn>=0.30,<1",
     "wordcloud",
@@ -111,12 +109,6 @@ index = [
 
 [tool.uv.sources]
 torch = [
-    { index = "pytorch-cpu" },
-]
-torchvision = [
-    { index = "pytorch-cpu" },
-]
-torchaudio = [
     { index = "pytorch-cpu" },
 ]
 
